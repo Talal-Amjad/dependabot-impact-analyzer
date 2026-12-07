@@ -17,7 +17,11 @@ Deterministic work (inventory, advisory lookup, code tracing, scoring, rendering
 scripts. Your job is the part scripts cannot do: verify the evidence, read changelogs for risky upgrades, and
 add judgement through a notes file.
 
-## Deliverables (always both)
+## Deliverables (always both, each as Markdown and PDF)
+
+Every run writes `.md`, `.pdf` and a print-ready `.html` copy of each file below. Deliver the **PDFs and the
+Markdown** to the user. PDF export uses Chrome/Edge/Chromium (headless) or WeasyPrint or wkhtmltopdf, whichever is
+installed; if none exists the script says so and the `.html` can be printed to PDF (see troubleshooting).
 
 1. `dependabot-impact-report.md` - narrative report: executive summary, **regression testing scope (modules to retest)**, per-vulnerability detail, test checklist.
 2. `dependabot-impact-tree.md` - tree views: component → vulnerability → modules/tests, and module → vulnerabilities.
@@ -53,7 +57,7 @@ python scripts/run_analysis.py <repo-path> --out <output-dir> [--alerts alerts.j
 ```
 Write the output **outside** the analysed repo (or into a git-ignored folder) so the repo stays clean.
 Useful flags: `--source ghsa|osv|npm|dependabot`, `--offline` (skip registry compatibility checks),
-`--module-depth N` (module granularity, default 4), `--repo-slug owner/name`.
+`--module-depth N` (module granularity, default 4), `--repo-slug owner/name`, `--no-pdf` (Markdown only).
 Stages can also be run individually; see `python scripts/<stage>.py --help`.
 
 If a stage fails, read [references/troubleshooting.md](references/troubleshooting.md) (rate limits, no
@@ -87,9 +91,9 @@ Rating rules and their rationale: [references/risk-rubric.md](references/risk-ru
 
 ### 5. Re-render and deliver
 ```bash
-python scripts/render_reports.py <output-dir>/analysis.json --notes notes.json --outdir <output-dir>
+python scripts/render_reports.py <output-dir>/analysis.json --notes notes.json --outdir <output-dir>   # rewrites .md, .html and .pdf
 ```
-Deliver both Markdown files (send them to the user / open them), then reply with a short summary only:
+Deliver both reports in **both formats** (the `.pdf` and `.md` of the report and of the tree; send them to the user / open them), then reply with a short summary only:
 counts by risk, the 2-3 findings that need the most care, whether any fix is **likely breaking**, and the
 recommended merge order. Do not paste the whole report into chat.
 
@@ -102,7 +106,7 @@ recommended merge order. Do not paste the whole report into chat.
 | What to test | Report §2 and the per-vulnerability §3 checklist; tree "Test" branch |
 | Risk Critical / High / Medium / Low | "Project risk" + reasons |
 | Breaking change or not | "Breaking change?" Unlikely / Possible / Likely / Unknown + reasons |
-| Report format + tree format | The two Markdown files |
+| Report format + tree format | `dependabot-impact-report` and `dependabot-impact-tree`, each as `.md` and `.pdf` |
 
 ## Principles
 - **Evidence over guesses.** Everything in the report traces to a lockfile entry, an advisory, a file:line, or a

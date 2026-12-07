@@ -7,7 +7,7 @@ Usage:
 
 Writes into DIR (default: ./dependabot-impact-output):
   inventory.json advisories.json usage.json analysis.json
-  dependabot-impact-report.md  dependabot-impact-tree.md
+  dependabot-impact-report.md/.pdf  dependabot-impact-tree.md/.pdf (+ .html)
 Re-render after adding agent notes with:  render_reports.py DIR/analysis.json --notes notes.json --outdir DIR
 """
 import argparse
@@ -34,6 +34,7 @@ def main():
     ap.add_argument("--repo-slug")
     ap.add_argument("--prs")
     ap.add_argument("--module-depth", default="4")
+    ap.add_argument("--no-pdf", action="store_true", help="Markdown only")
     ap.add_argument("--offline", action="store_true", help="skip registry compatibility lookups")
     a = ap.parse_args()
     out = os.path.abspath(a.out)
@@ -54,7 +55,7 @@ def main():
     if a.offline:
         ar.append("--offline")
     run("assess_risk.py", *ar)
-    run("render_reports.py", ana, "--outdir", out)
+    run("render_reports.py", ana, "--outdir", out, *(["--no-pdf"] if a.no_pdf else []))
     print("\nDone. Open: %s" % os.path.join(out, "dependabot-impact-report.md"))
     print("      and : %s" % os.path.join(out, "dependabot-impact-tree.md"))
 

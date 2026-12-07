@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Stage 5 - render the two deliverables from analysis.json.
 
-  dependabot-impact-report.md   narrative report (summary, per-vulnerability details, test plan)
-  dependabot-impact-tree.md     tree views (by component, and by affected module)
+  dependabot-impact-report.md/.html/.pdf   narrative report (summary, regression scope, details, test plan)
+  dependabot-impact-tree.md/.html/.pdf     tree views (by component, and by feature/module)
 
 Optional --notes notes.json lets the agent add judgement that scripts cannot compute
 (changelog findings, breaking-change overrides, extra tests). Format:
@@ -416,6 +416,7 @@ def main():
     ap.add_argument("analysis")
     ap.add_argument("--notes")
     ap.add_argument("--outdir", default=".")
+    ap.add_argument("--no-pdf", action="store_true", help="write Markdown only (skip HTML/PDF)")
     a = ap.parse_args()
     an = load_json(a.analysis)
     if not an:
@@ -428,6 +429,13 @@ def main():
     open(rp, "w", encoding="utf-8").write(render_report(an))
     open(tp, "w", encoding="utf-8").write(render_tree(an))
     log("wrote %s and %s" % (rp, tp))
+    if not a.no_pdf:
+        from render_pdf import convert
+        for md in (rp, tp):
+            try:
+                convert(md)
+            except Exception as exc:  # noqa: BLE001  PDF is a convenience: never fail the analysis
+                log("PDF export skipped for %s: %s" % (md, exc))
 
 
 if __name__ == "__main__":

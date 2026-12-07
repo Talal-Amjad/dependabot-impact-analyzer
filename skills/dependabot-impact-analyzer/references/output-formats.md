@@ -8,8 +8,8 @@
 | `advisories.json` | normalised advisories (source, severity, CVSS, ranges, patched versions, Dependabot PR links) |
 | `usage.json` | per vulnerable package: files, modules, config refs, tests, blast radius; test commands per component |
 | `analysis.json` | findings with risk, breaking assessment, fix strategy and test plan (the single source for rendering) |
-| `dependabot-impact-report.md` | **report format** |
-| `dependabot-impact-tree.md` | **tree format** |
+| `dependabot-impact-report.md` / `.pdf` / `.html` | **report format** (PDF is landscape A4, print-ready) |
+| `dependabot-impact-tree.md` / `.pdf` / `.html` | **tree format** |
 
 ## Report format (sections)
 

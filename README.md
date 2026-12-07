@@ -11,9 +11,11 @@ The skill explores the whole code base, finds each vulnerable dependency, traces
 
 | Report format | Tree format |
 |---|---|
-| `dependabot-impact-report.md` - executive summary, **regression-testing scope (which product features and modules to retest, e.g. "Authentication: Login / SSO", "User management", with concrete test scenarios and test gaps)**, per-vulnerability details, fix commands, breaking-change assessment | `dependabot-impact-tree.md` - component → vulnerability → modules → tests, plus an inverted module → vulnerabilities view |
+| `dependabot-impact-report.md` **and `.pdf`** - executive summary, **regression-testing scope (which product features and modules to retest, e.g. "Authentication: Login / SSO", "User management", with concrete test scenarios and test gaps)**, per-vulnerability details, fix commands, breaking-change assessment | `dependabot-impact-tree.md` **and `.pdf`** - component → vulnerability → modules → tests, plus an inverted module → vulnerabilities view |
 
-See real output in [`examples/`](examples/) ([report](examples/demo-report.md), [tree](examples/demo-tree.md)).
+Both come as Markdown and PDF. See real output in [`examples/`](examples/): [report (PDF)](examples/demo-report.pdf), [tree (PDF)](examples/demo-tree.pdf), [report (md)](examples/demo-report.md), [tree (md)](examples/demo-tree.md).
+
+PDF export needs Chrome, Edge or Chromium (already on most PCs) or `pip install weasyprint`; without one you still get Markdown and an HTML file you can print to PDF.
 
 ## What you get for every vulnerable package
 

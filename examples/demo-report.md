@@ -1,6 +1,6 @@
 # Dependabot Vulnerability Impact Report — demo
 
-_Generated 2026-12-07 19:41 UTC · advisory source: **demo fixture (stub data)** (unauthenticated)_
+_Generated 2026-12-07 20:20 UTC · advisory source: **demo fixture (stub data)** (unauthenticated)_
 
 ## 1. Executive summary
 

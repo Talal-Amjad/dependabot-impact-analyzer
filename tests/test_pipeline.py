@@ -112,6 +112,19 @@ class PipelineTests(unittest.TestCase):
         self.assertIn("├──", tree)
         self.assertIn("Regression test map", tree)
 
+    def test_html_and_pdf(self):
+        import render_pdf
+        h = render_pdf.md_to_html("# T\n\n| a | b |\n|---|---|\n| `x` | **y** |\n\n- [ ] do it\n\n```\n├── tree\n```\n", "T")
+        self.assertIn("<table>", h)
+        self.assertIn("<th>a</th>", h)
+        self.assertIn("☐ do it", h)
+        self.assertIn("├── tree", h)
+        self.assertTrue(os.path.exists(os.path.join(self.tmp, "dependabot-impact-report.html")))
+        pdf = os.path.join(self.tmp, "dependabot-impact-report.pdf")
+        if render_pdf.browser_candidates():  # PDF engine optional on CI/dev machines
+            self.assertTrue(os.path.exists(pdf))
+            self.assertEqual(open(pdf, "rb").read(5), b"%PDF-")
+
     def test_notes_override(self):
         notes = os.path.join(self.tmp, "notes.json")
         json.dump({"lodash": {"breaking_level": "medium", "breaking_reasons": ["x"]}}, open(notes, "w"))
