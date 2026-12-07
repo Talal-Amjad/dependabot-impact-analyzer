@@ -1,0 +1,9 @@
+{
+  "name": "demo-web",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": { "start": "node src/server.js", "test": "jest", "lint": "eslint ." },
+  "engines": { "node": ">=18" },
+  "dependencies": { "express": "4.17.1", "lodash": "^4.17.20" },
+  "devDependencies": { "jest": "^29.0.0" }
+}

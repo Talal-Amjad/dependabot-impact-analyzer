@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.dependabot-impact/
+dependabot-impact-output/
+node_modules/
+.venv/
+.DS_Store
+*.skill

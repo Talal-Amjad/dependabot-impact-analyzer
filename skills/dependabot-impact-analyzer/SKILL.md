@@ -1,0 +1,113 @@
+---
+name: dependabot-impact-analyzer
+description: Analyzes Dependabot security alerts and PRs (or any dependency vulnerability) in a code repository and explains the real impact of each fix. For every vulnerable package it reports the advisory details, which modules and features use it, which tests to run, a Critical/High/Medium/Low risk rating, and whether upgrading is likely to cause a breaking change. Produces a narrative report and a tree view. Works for any language (npm, Python, Go, Rust, Java, .NET, PHP, Ruby, Dart, Swift). Use when the user mentions Dependabot, vulnerable dependencies, security PRs, CVEs or GHSA advisories, or asks what a dependency upgrade will affect before merging to production.
+license: MIT
+compatibility: Needs Python 3.8+ (standard library only) and network access to api.github.com and package registries. Optional - gh CLI or GITHUB_TOKEN for real Dependabot alerts and higher rate limits.
+metadata:
+  author: Talal-Amjad
+  version: "1.0.0"
+---
+
+# Dependabot Impact Analyzer
+
+Turns "Dependabot opened a PR" into an answer to: **what is vulnerable, what will the fix touch, what must we
+test, how risky is it, and will it break anything?**
+
+Deterministic work (inventory, advisory lookup, code tracing, scoring, rendering) is done by the bundled
+scripts. Your job is the part scripts cannot do: verify the evidence, read changelogs for risky upgrades, and
+add judgement through a notes file.
+
+## Deliverables (always both)
+
+1. `dependabot-impact-report.md` - narrative report: executive summary, per-vulnerability detail, test checklist.
+2. `dependabot-impact-tree.md` - tree views: component → vulnerability → modules/tests, and module → vulnerabilities.
+
+Format details: [references/output-formats.md](references/output-formats.md).
+
+## Workflow
+
+Copy this checklist and tick it off:
+
+```
+- [ ] 1. Locate the repository and any extra inputs (alerts JSON, PR list)
+- [ ] 2. Run the pipeline
+- [ ] 3. Sanity-check the evidence
+- [ ] 4. Review risky upgrades (changelogs + code) and write notes.json
+- [ ] 5. Re-render, then deliver both files with a short summary
+```
+
+### 1. Locate inputs
+- The target is the repo root the user names (default: current working directory). It may be a monorepo; the
+  scanner finds every manifest/lockfile recursively and skips `node_modules`, `.venv`, build output, etc.
+- Check project docs (`CLAUDE.md`, `README`, `CONTRIBUTING`) for the project's **own test commands** and
+  mention them in the test plan if they differ from the auto-detected ones.
+- Best advisory source is the real Dependabot alerts. If `gh` is authenticated or `GITHUB_TOKEN` is set the
+  script uses them automatically. Otherwise it queries the GitHub Advisory Database (the same data Dependabot
+  uses). To feed alerts manually:
+  `gh api --paginate "repos/OWNER/REPO/dependabot/alerts?state=open&per_page=100" > alerts.json`
+  and Dependabot PRs: `gh pr list --author "app/dependabot" --json number,title,url,body > prs.json`.
+
+### 2. Run the pipeline
+```bash
+python scripts/run_analysis.py <repo-path> --out <output-dir> [--alerts alerts.json] [--prs prs.json]
+```
+Write the output **outside** the analysed repo (or into a git-ignored folder) so the repo stays clean.
+Useful flags: `--source ghsa|osv|npm|dependabot`, `--offline` (skip registry compatibility checks),
+`--module-depth N` (module granularity, default 4), `--repo-slug owner/name`.
+Stages can also be run individually; see `python scripts/<stage>.py --help`.
+
+If a stage fails, read [references/troubleshooting.md](references/troubleshooting.md) (rate limits, no
+network, missing lockfile) instead of guessing. Never invent advisories: if no source works, say so and ask for
+`alerts.json` or an `npm audit --json` / `pip-audit` export.
+
+### 3. Sanity-check the evidence
+Open `analysis.json` and spot-check at least the top findings:
+- Is the **installed** version really what the lockfile says? (Monorepos can have several versions of one package;
+  each is a separate finding.)
+- For **direct + runtime** packages, open 1-2 of the files listed under usage and confirm the import is real.
+- For findings with `usage_found: false` on a runtime package, search the code yourself (dynamic imports,
+  framework auto-loading such as pydantic using `email-validator`). Absence of an import never lowers the rating.
+- Check the `warnings` field in `analysis.json` meta - it lists degraded sources.
+
+### 4. Review risky upgrades and write notes
+Do this for every finding where `breaking.level` is `medium`/`high`, the bump is `major`, the fix needs a
+`manifest-bump` or `parent-upgrade`, or the package is app-wide:
+
+1. Read the release notes between installed and fixed versions (GitHub releases / CHANGELOG / migration guide
+   via web fetch). Look for removed APIs, changed defaults, new minimum runtime versions, renamed config.
+2. Grep the affected files (usage list) for each API the notes say changed.
+3. Record the result in `notes.json` (schema in [references/output-formats.md](references/output-formats.md)):
+   `changelog`, `breaking_level` (only when you have evidence to override), `breaking_reasons`,
+   `api_usage_findings` (`file:line - what`), `extra_tests`, and `risk` + `risk_reason` if exposure differs
+   from what the scripts could see (e.g. an internet-facing endpoint uses the vulnerable code path).
+4. Never claim tests pass unless you ran them. Offer to run the listed commands; run them only if the user
+   asks or already approved running tests.
+
+Rating rules and their rationale: [references/risk-rubric.md](references/risk-rubric.md).
+
+### 5. Re-render and deliver
+```bash
+python scripts/render_reports.py <output-dir>/analysis.json --notes notes.json --outdir <output-dir>
+```
+Deliver both Markdown files (send them to the user / open them), then reply with a short summary only:
+counts by risk, the 2-3 findings that need the most care, whether any fix is **likely breaking**, and the
+recommended merge order. Do not paste the whole report into chat.
+
+## Output guarantees (what the user asked for)
+
+| Requirement | Where it appears |
+|---|---|
+| Details of each vulnerability | Report §2 "Advisories" (GHSA/CVE, severity, CVSS, CWE, affected range, fixed in) |
+| Which modules are affected | Report §2 "Affected modules" table; Tree A and Tree B |
+| What to test | Report §2 "What to test" checklist; tree "Test" branch |
+| Risk Critical / High / Medium / Low | "Project risk" + reasons |
+| Breaking change or not | "Breaking change?" Unlikely / Possible / Likely / Unknown + reasons |
+| Report format + tree format | The two Markdown files |
+
+## Principles
+- **Evidence over guesses.** Everything in the report traces to a lockfile entry, an advisory, a file:line, or a
+  registry field. Label heuristics (name-based test matching, static import tracing) as heuristics.
+- **Severity is not risk.** Advisory severity comes from the database; project risk adjusts for exposure
+  (runtime vs dev, reachable vs not). Show both.
+- **No source code leaves the machine.** Only package names and versions are sent to GitHub/registries.
+- Docker images and GitHub Actions are inventoried but not CVE-scanned; say so in the summary when present.

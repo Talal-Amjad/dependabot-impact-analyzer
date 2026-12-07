@@ -1,0 +1,5 @@
+[
+ {"id": "GHSA-demo-lodash", "ghsa_id": "GHSA-demo-lodash", "cve_id": "CVE-0000-0001", "package": "lodash", "ecosystem": "npm", "installed": "4.17.20", "component": "npm@web", "severity": "high", "cvss_score": 7.2, "summary": "Command injection in lodash template", "vulnerable_range": "< 4.17.21", "patched_version": "4.17.21", "cwes": ["CWE-77"], "url": "https://github.com/advisories/GHSA-demo-lodash", "source": "stub"},
+ {"id": "GHSA-demo-qs", "ghsa_id": "GHSA-demo-qs", "package": "qs", "ecosystem": "npm", "installed": "6.7.0", "component": "npm@web", "severity": "critical", "cvss_score": 9.8, "summary": "Prototype pollution in qs", "vulnerable_range": "< 6.7.3", "patched_version": "6.7.3", "source": "stub"},
+ {"id": "GHSA-demo-flask", "ghsa_id": "GHSA-demo-flask", "package": "flask", "ecosystem": "pypi", "installed": "2.0.0", "component": "pypi@api", "severity": "medium", "cvss_score": 5.3, "summary": "Session cookie disclosure", "vulnerable_range": "< 2.2.5", "patched_version": "2.2.5", "source": "stub"}
+]
