@@ -4,7 +4,7 @@ Thanks for helping! The most valuable contributions are **new ecosystems**, **be
 **real-world bug reports** (please attach a sanitised `analysis.json` snippet, never private source code).
 
 ## Setup
-No dependencies: Python 3.8+ standard library only.
+No dependencies: Python 3.10+ standard library only.
 
 ```bash
 python tools/validate_skill.py            # checks SKILL.md against the Agent Skills spec

@@ -2,7 +2,7 @@
 name: dependabot-impact-analyzer
 description: Analyzes Dependabot security alerts and PRs (or any dependency vulnerability) in a code repository and explains the real impact of each fix. For every vulnerable package it reports the advisory details, which modules and features use it, which tests to run, a Critical/High/Medium/Low risk rating, and whether upgrading is likely to cause a breaking change. Produces a narrative report and a tree view. Works for any language (npm, Python, Go, Rust, Java, .NET, PHP, Ruby, Dart, Swift). Use when the user mentions Dependabot, vulnerable dependencies, security PRs, CVEs or GHSA advisories, or asks what a dependency upgrade will affect before merging to production.
 license: MIT
-compatibility: Needs Python 3.8+ (standard library only) and network access to api.github.com and package registries. Optional - gh CLI or GITHUB_TOKEN for real Dependabot alerts and higher rate limits.
+compatibility: Needs Python 3.10+ (standard library only) and network access to api.github.com and package registries. Optional - gh CLI or GITHUB_TOKEN for real Dependabot alerts and higher rate limits.
 metadata:
   author: Talal-Amjad
   version: "1.0.0"

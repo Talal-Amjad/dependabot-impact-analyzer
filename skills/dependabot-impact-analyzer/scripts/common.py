@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Shared helpers: version parsing/comparison, range matching, file walking, JSON I/O.
 
-Standard library only (Python 3.8+).
+Standard library only (Python 3.10+).
 """
 import json
 import os
