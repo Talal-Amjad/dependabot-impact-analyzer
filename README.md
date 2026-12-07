@@ -57,7 +57,9 @@ cp -r dependabot-impact-analyzer/skills/dependabot-impact-analyzer ~/.claude/ski
 
 ## Use
 
-Just ask:
+**One-command way (Claude Code):** type `/vulnerability-report` (or `/vulnerability-report path/to/project`). It analyses the current folder, asks nothing unless it has to, and delivers the report and tree as Markdown and PDF. If your Claude Code shows plugin commands with a prefix, use `/dependabot-impact-analyzer:vulnerability-report`.
+
+**Or just ask:**
 
 - "Analyze the Dependabot vulnerabilities in this repo and tell me what to test before I merge."
 - "Dependabot opened PR #42, what will it affect and is it a breaking change?"

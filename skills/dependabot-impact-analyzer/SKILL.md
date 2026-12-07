@@ -17,6 +17,13 @@ Deterministic work (inventory, advisory lookup, code tracing, scoring, rendering
 scripts. Your job is the part scripts cannot do: verify the evidence, read changelogs for risky upgrades, and
 add judgement through a notes file.
 
+## Invocation
+
+Triggered by the user asking for a vulnerability / security / Dependabot report, or explicitly by the plugin
+command `/vulnerability-report [path]`. When it is invoked with little or no detail, **do not interview the
+user**: analyse the current working directory with default options and deliver everything. Ask one short
+question only if no manifests are found or the folder holds several unrelated projects.
+
 ## Deliverables (always both, each as Markdown and PDF)
 
 Every run writes `.md`, `.pdf` and a print-ready `.html` copy of each file below. Deliver the **PDFs and the
