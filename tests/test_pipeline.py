@@ -125,6 +125,16 @@ class PipelineTests(unittest.TestCase):
             self.assertTrue(os.path.exists(pdf))
             self.assertEqual(open(pdf, "rb").read(5), b"%PDF-")
 
+    def test_builtin_pdf_always_works(self):
+        import render_pdf
+        pdf = os.path.join(self.tmp, "builtin.pdf")
+        md = open(os.path.join(self.tmp, "dependabot-impact-report.md"), encoding="utf-8").read()
+        render_pdf.builtin_pdf(md, pdf)
+        data = open(pdf, "rb").read()
+        self.assertTrue(data.startswith(b"%PDF-1.4"))
+        self.assertTrue(data.rstrip().endswith(b"%%EOF"))
+        self.assertGreater(len(data), 3000)
+
     def test_notes_override(self):
         notes = os.path.join(self.tmp, "notes.json")
         json.dump({"lodash": {"breaking_level": "medium", "breaking_reasons": ["x"]}}, open(notes, "w"))

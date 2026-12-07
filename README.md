@@ -15,7 +15,7 @@ The skill explores the whole code base, finds each vulnerable dependency, traces
 
 Both come as Markdown and PDF. See real output in [`examples/`](examples/): [report (PDF)](examples/demo-report.pdf), [tree (PDF)](examples/demo-tree.pdf), [report (md)](examples/demo-report.md), [tree (md)](examples/demo-tree.md).
 
-PDF export needs Chrome, Edge or Chromium (already on most PCs) or `pip install weasyprint`; without one you still get Markdown and an HTML file you can print to PDF.
+PDFs are always produced: with Chrome, Edge or Chromium (already on most PCs) or WeasyPrint you get the full-quality layout; otherwise a built-in pure-Python writer creates a simpler PDF with no installs.
 
 ## What you get for every vulnerable package
 

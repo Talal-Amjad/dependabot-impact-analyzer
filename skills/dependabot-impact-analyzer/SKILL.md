@@ -27,8 +27,10 @@ question only if no manifests are found or the folder holds several unrelated pr
 ## Deliverables (always both, each as Markdown and PDF)
 
 Every run writes `.md`, `.pdf` and a print-ready `.html` copy of each file below. Deliver the **PDFs and the
-Markdown** to the user. PDF export uses Chrome/Edge/Chromium (headless) or WeasyPrint or wkhtmltopdf, whichever is
-installed; if none exists the script says so and the `.html` can be printed to PDF (see troubleshooting).
+Markdown** to the user. PDF export uses Chrome/Edge/Chromium (headless), WeasyPrint or wkhtmltopdf when installed, and otherwise a
+built-in pure-Python writer, so a PDF is **always** produced (the browser version has the nicer layout). If the
+PDFs are missing from the output folder, run `python scripts/render_pdf.py <output-dir>/*.md` before delivering;
+never deliver Markdown only.
 
 1. `dependabot-impact-report.md` - narrative report: executive summary, **regression testing scope (modules to retest)**, per-vulnerability detail, test checklist.
 2. `dependabot-impact-tree.md` - tree views: component → vulnerability → modules/tests, and module → vulnerabilities.
