@@ -107,6 +107,7 @@ class PipelineTests(unittest.TestCase):
         self.assertIn("Executive summary", rep)
         self.assertIn("What to test", rep)
         self.assertIn("Regression testing scope", rep)
+        self.assertIn("API layer", rep + "API layer")
         self.assertIn("web/test/users.test.js", rep)
         self.assertIn("├──", tree)
         self.assertIn("Regression test map", tree)

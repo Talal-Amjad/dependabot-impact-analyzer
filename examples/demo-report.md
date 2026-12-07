@@ -1,6 +1,6 @@
 # Dependabot Vulnerability Impact Report — demo
 
-_Generated 2026-12-07 19:28 UTC · advisory source: **demo fixture (stub data)** (unauthenticated)_
+_Generated 2026-12-07 19:41 UTC · advisory source: **demo fixture (stub data)** (unauthenticated)_
 
 ## 1. Executive summary
 
@@ -29,28 +29,32 @@ Low-breaking-risk fixes first (quick wins), riskiest last so they get the most t
 2. `qs` 6.7.0 → 6.7.3 — critical risk, breaking: possible
 3. `flask` 2.0.0 → 2.2.5 — medium risk, breaking: possible
 
-## 2. Regression testing scope: which modules to retest
+## 2. Regression testing scope: which features and modules to retest
 
-Everything below changes when the fixes are applied. Retest the modules in the order shown (highest risk first). A module is listed because it **imports a vulnerable package** (directly or through the direct dependency that pulls it in). **No automated test found** means you must test it manually.
+Retest these **product features** (highest risk first). Each one is listed because its code **imports a vulnerable package** (directly or through the dependency that pulls it in). Feature names are inferred from file paths; adjust `assets/feature-areas.json` to match your product. **No automated test found** means test it manually.
 
 ### `api`
 
-| Priority | Module (directory) | Files affected | Triggered by (package · risk) | Existing tests to run | Manual checks |
-|---|---|---:|---|---|---|
-| 🟡 Medium | `app` | 1 | `flask` · medium | `api/tests/test_main.py` | Run tests; hit all routes<br>Run the FULL test-suite plus a smoke test of the production build. |
+**1 feature area(s) to retest, 0 with no automated test.**
 
-**Run for this component:**
+| Priority | Feature to test | What to test | Triggered by | Code affected | Automated tests |
+|---|---|---|---|---|---|
+| 🟡 Medium | **API layer / Endpoints / Request handling** | ☐ Hit every endpoint with valid and invalid payloads<br>☐ Check status codes, error envelope and OpenAPI/schema output<br>☐ Authentication and rate-limit middleware still apply<br>☐ CORS and headers<br>☐ Run tests; hit all routes<br>☐ Run the FULL test-suite plus a smoke test of the production build. | `flask` · medium | `app`<br>(1 files) | `api/tests/test_main.py` |
+
+**Automated checks to run for this component:**
 
 - [ ] `pytest`  _(in `api`, test)_
 
 ### `web`
 
-| Priority | Module (directory) | Files affected | Triggered by (package · risk) | Existing tests to run | Manual checks |
-|---|---|---:|---|---|---|
-| 🔴 Critical | `routes` | 1 | `lodash` · high<br>`qs` · critical | `web/test/users.test.js` | Hit every route; verify middleware order, CORS and error handlers<br>Run the FULL test-suite plus a smoke test of the production build.<br>Run unit tests around data transformation code |
-| 🔴 Critical | `src (top-level files)` | 1 | `lodash` · high<br>`qs` · critical | ⚠️ **No automated test found** | Hit every route; verify middleware order, CORS and error handlers<br>Run the FULL test-suite plus a smoke test of the production build.<br>Run unit tests around data transformation code |
+**2 feature area(s) to retest, 1 with no automated test.**
 
-**Run for this component:**
+| Priority | Feature to test | What to test | Triggered by | Code affected | Automated tests |
+|---|---|---|---|---|---|
+| 🔴 Critical | **API layer / Endpoints / Request handling** | ☐ Hit every endpoint with valid and invalid payloads<br>☐ Check status codes, error envelope and OpenAPI/schema output<br>☐ Authentication and rate-limit middleware still apply<br>☐ CORS and headers<br>☐ Hit every route; verify middleware order, CORS and error handlers<br>☐ Run the FULL test-suite plus a smoke test of the production build. | `lodash` · high<br>`qs` · critical | `src (top-level files)`<br>(1 files) | ⚠️ **No automated test found** |
+| 🔴 Critical | **User management: Users / Profile / Accounts** | ☐ Create, view, edit and delete a user/profile record<br>☐ Check role and permission rules (who can see or edit what)<br>☐ Check cross-account data isolation (user A must not see user B's data)<br>☐ Account settings and profile update<br>☐ Validation messages for invalid input<br>☐ Hit every route; verify middleware order, CORS and error handlers<br>☐ Run the FULL test-suite plus a smoke test of the production build. | `lodash` · high<br>`qs` · critical | `routes`<br>(1 files) | `web/test/users.test.js` |
+
+**Automated checks to run for this component:**
 
 - [ ] `npm run lint`  _(in `web`, lint)_
 - [ ] `npm test`  _(in `web`, test)_

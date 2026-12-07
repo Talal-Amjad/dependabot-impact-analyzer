@@ -11,7 +11,7 @@ The skill explores the whole code base, finds each vulnerable dependency, traces
 
 | Report format | Tree format |
 |---|---|
-| `dependabot-impact-report.md` - executive summary, **regression-testing scope (which modules to retest, with which tests)**, per-vulnerability details, fix commands, breaking-change assessment | `dependabot-impact-tree.md` - component → vulnerability → modules → tests, plus an inverted module → vulnerabilities view |
+| `dependabot-impact-report.md` - executive summary, **regression-testing scope (which product features and modules to retest, e.g. "Authentication: Login / SSO", "User management", with concrete test scenarios and test gaps)**, per-vulnerability details, fix commands, breaking-change assessment | `dependabot-impact-tree.md` - component → vulnerability → modules → tests, plus an inverted module → vulnerabilities view |
 
 See real output in [`examples/`](examples/) ([report](examples/demo-report.md), [tree](examples/demo-tree.md)).
 
@@ -77,6 +77,10 @@ python skills/dependabot-impact-analyzer/scripts/run_analysis.py /path/to/repo -
 ```
 
 Stages: `scan_inventory.py` → `fetch_advisories.py` → `trace_usage.py` → `assess_risk.py` → `render_reports.py`.
+
+## Customising feature names
+
+Features are inferred from file paths using [`assets/feature-areas.json`](skills/dependabot-impact-analyzer/assets/feature-areas.json). Add your own keywords and test scenarios (for example `payments`, `checkout`, `sso`) so the report speaks your product's language.
 
 ## How it works
 
