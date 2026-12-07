@@ -19,7 +19,7 @@ add judgement through a notes file.
 
 ## Deliverables (always both)
 
-1. `dependabot-impact-report.md` - narrative report: executive summary, per-vulnerability detail, test checklist.
+1. `dependabot-impact-report.md` - narrative report: executive summary, **regression testing scope (modules to retest)**, per-vulnerability detail, test checklist.
 2. `dependabot-impact-tree.md` - tree views: component → vulnerability → modules/tests, and module → vulnerabilities.
 
 Format details: [references/output-formats.md](references/output-formats.md).
@@ -97,9 +97,9 @@ recommended merge order. Do not paste the whole report into chat.
 
 | Requirement | Where it appears |
 |---|---|
-| Details of each vulnerability | Report §2 "Advisories" (GHSA/CVE, severity, CVSS, CWE, affected range, fixed in) |
-| Which modules are affected | Report §2 "Affected modules" table; Tree A and Tree B |
-| What to test | Report §2 "What to test" checklist; tree "Test" branch |
+| Details of each vulnerability | Report §3 "Advisories" (GHSA/CVE, severity, CVSS, CWE, affected range, fixed in) |
+| **Which modules need regression testing** | Report §2 "Regression testing scope" (priority, triggering packages, existing tests, test gaps, manual checks); Tree B |
+| What to test | Report §2 and the per-vulnerability §3 checklist; tree "Test" branch |
 | Risk Critical / High / Medium / Low | "Project risk" + reasons |
 | Breaking change or not | "Breaking change?" Unlikely / Possible / Likely / Unknown + reasons |
 | Report format + tree format | The two Markdown files |

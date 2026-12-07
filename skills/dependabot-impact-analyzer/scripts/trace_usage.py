@@ -52,10 +52,13 @@ def is_test(path):
 
 def module_of(path_in_comp, depth):
     parts = path_in_comp.split("/")[:-1]
-    if parts and parts[0] == "src":
+    had_src = bool(parts) and parts[0] == "src"
+    if had_src:
         parts = parts[1:]
     parts = parts[:depth]
-    return "/".join(parts) if parts else "(root)"
+    if parts:
+        return "/".join(parts)
+    return "src (top-level files)" if had_src else "(project root files)"
 
 
 def py_dotted(path_in_comp):

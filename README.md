@@ -11,7 +11,7 @@ The skill explores the whole code base, finds each vulnerable dependency, traces
 
 | Report format | Tree format |
 |---|---|
-| `dependabot-impact-report.md` - executive summary, per-vulnerability details, fix commands, breaking-change assessment, test checklist | `dependabot-impact-tree.md` - component → vulnerability → modules → tests, plus an inverted module → vulnerabilities view |
+| `dependabot-impact-report.md` - executive summary, **regression-testing scope (which modules to retest, with which tests)**, per-vulnerability details, fix commands, breaking-change assessment | `dependabot-impact-tree.md` - component → vulnerability → modules → tests, plus an inverted module → vulnerabilities view |
 
 See real output in [`examples/`](examples/) ([report](examples/demo-report.md), [tree](examples/demo-tree.md)).
 
@@ -19,7 +19,7 @@ See real output in [`examples/`](examples/) ([report](examples/demo-report.md), 
 
 - Advisory details: GHSA/CVE, severity, CVSS, CWE, affected range, patched version, link to the advisory
 - Dependency path (direct vs transitive, runtime vs dev) and the matching Dependabot PR when available
-- **Affected modules**: the files and directories that import it (or the direct dependency that pulls it in)
+- **Affected modules**: the files and directories that import it (or the direct dependency that pulls it in), consolidated into one regression-testing table with priority, existing tests and test gaps
 - **What to test**: related test files, project test commands, and package-specific manual checks
 - **Project risk**: Critical / High / Medium / Low (advisory severity adjusted for real exposure)
 - **Breaking change?** Unlikely / Possible / Likely, from semver distance, engine/peer compatibility,

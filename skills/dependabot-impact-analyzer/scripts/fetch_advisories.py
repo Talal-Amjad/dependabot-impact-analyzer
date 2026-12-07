@@ -58,6 +58,31 @@ def http(url, data=None, headers=None, timeout=40):
         raise
 
 
+CACHE_DIR = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.join(os.path.expanduser("~"), ".cache"),
+                         "dependabot-impact-analyzer")
+CACHE_TTL = 6 * 3600
+
+
+def cached_get(url, headers):
+    """GET with a small on-disk cache so repeated runs do not burn the 60/hour unauthenticated limit."""
+    import hashlib
+    key = os.path.join(CACHE_DIR, hashlib.sha1(url.encode()).hexdigest() + ".json")
+    try:
+        if time.time() - os.path.getmtime(key) < CACHE_TTL:
+            c = json.load(open(key, encoding="utf-8"))
+            return c["data"], c["headers"]
+    except (OSError, ValueError, KeyError):
+        pass
+    data, hdr = http(url, headers=headers)
+    try:
+        os.makedirs(CACHE_DIR, exist_ok=True)
+        json.dump({"data": data, "headers": {k: v for k, v in hdr.items() if k.lower() in ("link", "x-ratelimit-remaining")}},
+                  open(key, "w", encoding="utf-8"))
+    except OSError:
+        pass
+    return data, hdr
+
+
 def gh_headers():
     tok = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
     if not tok and shutil.which("gh"):
@@ -122,7 +147,7 @@ def ghsa_query(inv, headers, cache_dir=None):
             url = "https://api.github.com/advisories?" + urllib.parse.urlencode(
                 {"ecosystem": GH_ECO[eco], "affects": affects, "per_page": 100, "type": "reviewed"})
             while url:
-                data, hdr = http(url, headers=headers)
+                data, hdr = cached_get(url, headers)
                 calls += 1
                 remaining = hdr.get("x-ratelimit-remaining") or hdr.get("X-RateLimit-Remaining")
                 for adv in data:
@@ -365,6 +390,37 @@ def _fixed_from_range(r):
     return max_version(strict) if strict else (max_version(m) if m else None)
 
 
+# -------------------------------------------------------------------------- PyPI
+def pypi_json(inv):
+    """PyPI's own per-release vulnerability data (no CVSS: severity is estimated as 'medium')."""
+    recs = []
+    for c in inv["components"]:
+        if c["ecosystem"] != "pypi":
+            continue
+        for p in c["packages"]:
+            try:
+                d, _ = http("https://pypi.org/pypi/%s/%s/json" % (urllib.parse.quote(p["name"]), p["version"]),
+                            timeout=25)
+            except Exception:  # noqa: BLE001
+                continue
+            for v in d.get("vulnerabilities") or []:
+                aliases = v.get("aliases") or []
+                ghsa = next((x for x in [v.get("id")] + aliases if str(x).startswith("GHSA")), None)
+                cve = next((x for x in [v.get("id")] + aliases if str(x).startswith("CVE")), None)
+                fixed = [f for f in v.get("fixed_in") or [] if cmp_versions(f, p["version"]) > 0]
+                recs.append(record(
+                    id=ghsa or v.get("id"), ghsa_id=ghsa, cve_id=cve, aliases=aliases, package=p["name"],
+                    ecosystem="pypi", installed=p["version"], component=c["id"], severity="medium",
+                    summary=v.get("summary") or (v.get("details") or "")[:120], description=v.get("details", ""),
+                    patched_version=min(fixed, key=_k) if fixed else None, url=v.get("link"),
+                    source="pypi", severity_estimated=True))
+    return recs
+
+
+def sub_inventory(inv, eco):
+    return dict(inv, components=[c for c in inv["components"] if c["ecosystem"] == eco])
+
+
 # -------------------------------------------------------------- Dependabot PRs
 def load_prs(path_or_none, repo):
     data = None
@@ -395,6 +451,36 @@ def attach_prs(recs, prs):
 
 
 # -------------------------------------------------------------------------- main
+def per_ecosystem(inv, headers, warnings):
+    """GHSA first; on failure (e.g. rate limit) fall back per ecosystem: OSV, then registry-native sources."""
+    recs, used = [], []
+    for eco in sorted({c["ecosystem"] for c in inv["components"]}):
+        sub = sub_inventory(inv, eco)
+        chain = [("ghsa", lambda s=sub: from_ghsa(s, ghsa_query(s, headers))),
+                 ("osv", lambda s=sub: osv_query(s))]
+        if eco == "npm":
+            chain.append(("npm", lambda s=sub: npm_bulk(s)))
+        if eco == "pypi":
+            chain.append(("pypi", lambda s=sub: pypi_json(s)))
+        for name, fn in chain:
+            try:
+                log("source for %s: %s" % (eco, name))
+                recs += fn()
+                used.append("%s:%s" % (eco, name))
+                break
+            except Exception as exc:  # noqa: BLE001
+                warnings.append("%s source for %s unavailable: %s" % (name, eco, exc))
+                log("  " + warnings[-1])
+        else:
+            warnings.append("No advisory source worked for %s packages: they were NOT checked." % eco)
+    if not used:
+        sys.exit("error: no advisory source worked: " + "; ".join(warnings))
+    if any(u.endswith(":pypi") for u in used):
+        warnings.append("PyPI fallback has no severity data: severities are estimated as 'medium'. "
+                        "Set GITHUB_TOKEN and re-run for accurate severities.")
+    return recs, ",".join(used)
+
+
 def finalize(recs):
     for r in recs:
         if r["cvss_score"] is not None and r["severity"] not in SEVERITIES:
@@ -424,7 +510,7 @@ def main():
         alerts = load_alerts(a.alerts, repo, headers, have_token)
         return from_alerts(inv, alerts)
 
-    order = {"auto": ["dependabot", "ghsa", "osv", "npm"], "dependabot": ["dependabot"], "ghsa": ["ghsa"],
+    order = {"auto": ["dependabot", "ghsa"], "dependabot": ["dependabot"], "ghsa": ["ghsa"],
              "osv": ["osv"], "npm": ["npm"]}[a.source]
     if a.source == "auto" and not (a.alerts or have_token or shutil.which("gh")):
         order.remove("dependabot")
@@ -433,6 +519,9 @@ def main():
             log("source: %s" % src)
             if src == "dependabot":
                 recs = try_dependabot()
+            elif src == "ghsa" and a.source == "auto":
+                recs, used = per_ecosystem(inv, headers, warnings)
+                break
             elif src == "ghsa":
                 recs = from_ghsa(inv, ghsa_query(inv, headers))
             elif src == "osv":
@@ -445,7 +534,7 @@ def main():
             msg = "%s unavailable: %s" % (src, exc)
             log("  " + msg)
             warnings.append(msg)
-    if used is None:
+    if not used:
         sys.exit("error: no advisory source worked: " + "; ".join(warnings))
     partial = []
     if used == "npm":

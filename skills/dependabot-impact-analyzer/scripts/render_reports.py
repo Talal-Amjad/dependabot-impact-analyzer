@@ -68,6 +68,100 @@ def merge_order(findings):
     return sorted(findings, key=lambda f: (bo.get(f["breaking"]["level"], 2), order[f["risk"]], f["package"]))
 
 
+
+RANK = {"critical": 0, "high": 1, "medium": 2, "low": 3}
+
+
+def regression_scope(an):
+    """Consolidate all findings into the list of modules that need regression testing.
+
+    Returns {component_dir: {"modules": [...], "whole_component": [...], "commands": [...]}}
+    """
+    out = {}
+    cmds = {c["dir"]: c.get("test_commands", []) for c in an["components"]}
+    for f in an["findings"]:
+        cd = f["component_dir"]
+        comp = out.setdefault(cd, {"modules": {}, "whole": [], "commands": f["test_plan"]["commands"]})
+        u = f["usage"] or {}
+        mods = [m for m in u.get("modules", []) if m["files"]]
+        entry = {"pkg": f, "risk": f["risk"]}
+        if not mods:
+            comp["whole"].append(entry)
+            continue
+        for m in mods:
+            e = comp["modules"].setdefault(m["module"], {"module": m["module"], "files": set(), "tests": set(),
+                                                         "findings": [], "checks": set(), "areas": set()})
+            e["files"].update(m["files"])
+            e["tests"].update(m["tests"])
+            e["findings"].append(entry)
+            e["checks"].update(f["test_plan"]["manual_checks"][:3])
+            e["areas"].update(f["test_plan"]["areas"])
+    return out
+
+
+def group_modules(mods, limit=12):
+    """Keep the table readable: if more than `limit` modules, merge by first two path segments."""
+    if len(mods) <= limit:
+        return mods
+    out = {}
+    for name, m in mods.items():
+        parts = [p for p in name.split("/")][:2]
+        key = "/".join(parts) + "/*" if len(name.split("/")) > 2 else name
+        g = out.setdefault(key, {"module": key, "files": set(), "tests": set(), "findings": [],
+                                 "checks": set(), "areas": set()})
+        g["files"].update(m["files"])
+        g["tests"].update(m["tests"])
+        g["findings"] += [f for f in m["findings"] if f not in g["findings"]]
+        g["checks"].update(m["checks"])
+        g["areas"].update(m["areas"])
+    return out
+
+
+def render_regression(an):
+    scope = regression_scope(an)
+    L = []
+    w = L.append
+    w("## 2. Regression testing scope: which modules to retest\n")
+    if not scope:
+        w("Nothing to retest: no vulnerable packages were found.\n")
+        return L
+    w("Everything below changes when the fixes are applied. Retest the modules in the order shown "
+      "(highest risk first). A module is listed because it **imports a vulnerable package** (directly or through "
+      "the direct dependency that pulls it in). **No automated test found** means you must test it manually.\n")
+    for cd in sorted(scope):
+        comp = scope[cd]
+        w("### `%s`\n" % cd)
+        mods = sorted(group_modules(comp["modules"]).values(),
+                      key=lambda m: (min(RANK[x["risk"]] for x in m["findings"]), -len(m["files"]), m["module"]))
+        if mods:
+            gaps = sum(1 for m in mods if not m["tests"])
+            w("**%d module group(s) affected, %d with no automated test.** %s\n" % (
+                len(mods), gaps, "Add or run manual tests for the ⚠️ rows." if gaps else "All have automated coverage."))
+            w("| Priority | Module (directory) | Files affected | Triggered by (package · risk) | Existing tests to run | Manual checks |")
+            w("|---|---|---:|---|---|---|")
+            for m in mods:
+                worst = min(m["findings"], key=lambda x: RANK[x["risk"]])["risk"]
+                trig = "<br>".join(sorted({"`%s` · %s" % (x["pkg"]["package"], x["risk"]) for x in m["findings"]}))
+                tests = sorted(m["tests"])
+                ttxt = "<br>".join("`%s`" % t for t in tests[:5]) + ("<br>… +%d more" % (len(tests) - 5) if len(tests) > 5 else "")
+                if not tests:
+                    ttxt = "⚠️ **No automated test found**"
+                chk = "<br>".join(sorted(m["checks"])[:3]) or "Exercise the feature end to end"
+                w("| %s %s | `%s` | %d | %s | %s | %s |" % (ICON[worst], worst.capitalize(), m["module"],
+                                                       len(m["files"]), trig, ttxt, chk))
+            w("")
+        if comp["whole"]:
+            pk = sorted({"`%s` (%s)" % (x["pkg"]["package"], x["risk"]) for x in comp["whole"]})
+            w("**Whole component:** no module-level import was found for %s. They are loaded indirectly "
+              "(framework, plugin or another package), so retest the **entire** `%s` component.\n" % (", ".join(pk), cd))
+        if comp["commands"]:
+            w("**Run for this component:**\n")
+            for c in comp["commands"]:
+                w("- [ ] `%s`  _(in `%s`, %s)_" % (c["command"], c["cwd"], c["purpose"]))
+            w("")
+    return L
+
+
 def render_report(an):
     m, s, fs = an["meta"], an["summary"], an["findings"]
     L = []
@@ -109,10 +203,11 @@ def render_report(an):
                 i, f["package"], f["installed"], f["recommended"] or "n/a", f["risk"], f["breaking"]["likelihood"],
                 (" (Dependabot PR " + prs + ")") if prs else ""))
         w("")
-    w("## 2. Vulnerability details\n")
+    L.extend(render_regression(an))
+    w("## 3. Vulnerability details\n")
     for i, f in enumerate(fs, 1):
         u, n = f["usage"], f.get("notes") or {}
-        w("### 2.%d %s %s — `%s` %s → %s\n" % (i, ICON[f["risk"]], f["risk"].upper(), f["package"],
+        w("### 3.%d %s %s — `%s` %s → %s\n" % (i, ICON[f["risk"]], f["risk"].upper(), f["package"],
                                              f["installed"], f["recommended"] or "no fix available"))
         w("| | |\n|---|---|")
         w("| Component | `%s` (%s) |" % (f["component_dir"], f["ecosystem"]))
@@ -190,7 +285,7 @@ def render_report(an):
             w("- [ ] " + c)
         w("")
         w("---\n")
-    w("## 3. Coverage and limits\n")
+    w("## 4. Coverage and limits\n")
     w("- Components scanned: " + ", ".join("`%s` (%s)" % (c["dir"], c["ecosystem"]) for c in an["components"]))
     for c in an["components"]:
         for note in c.get("notes") or []:
@@ -259,7 +354,7 @@ def render_tree(an):
                 for li, leaf in enumerate(leaves):
                     w("%s%s── %s" % (p3, "└" if li == len(leaves) - 1 else "├", leaf))
     w("```\n")
-    w("## B. By module → vulnerable packages that touch it (what to regression-test)\n")
+    w("## B. Regression test map: module → vulnerable packages → tests (what to retest)\n")
     mod_map = {}
     for f in fs:
         u = f["usage"] or {}
@@ -267,10 +362,10 @@ def render_tree(an):
             if not md["files"]:
                 continue
             key = (f["component_dir"], md["module"])
-            e = mod_map.setdefault(key, {"pkgs": [], "tests": set(), "files": 0})
+            e = mod_map.setdefault(key, {"pkgs": [], "tests": set(), "fileset": set()})
             e["pkgs"].append(f)
             e["tests"].update(md["tests"])
-            e["files"] += len(md["files"])
+            e["fileset"].update(md["files"])
     w("```")
     if not mod_map:
         w("(no module-level usage found)")
@@ -287,6 +382,7 @@ def render_tree(an):
         mk = [k for k in keys if k[0] == cd]
         for mi, k in enumerate(mk):
             e = mod_map[k]
+            e["files"] = len(e["fileset"])
             last_m = mi == len(mk) - 1
             worst = min(e["pkgs"], key=lambda f: ["critical", "high", "medium", "low"].index(f["risk"]))["risk"]
             w("%s%s── %s %s  (%d file%s)" % (pre, "└" if last_m else "├", ICON[worst], k[1], e["files"],
@@ -298,7 +394,7 @@ def render_tree(an):
             if e["tests"]:
                 leaves.append("tests: " + ", ".join(sorted(e["tests"])[:4]) + ("…" if len(e["tests"]) > 4 else ""))
             else:
-                leaves.append("tests: (none found)")
+                leaves.append("tests: ⚠ NONE FOUND - test this module manually")
             for li, leaf in enumerate(leaves):
                 w("%s%s── %s" % (p2, "└" if li == len(leaves) - 1 else "├", leaf))
     w("```\n")

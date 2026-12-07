@@ -33,7 +33,7 @@ demo  (2 components with findings · 3 vulnerable packages)
     │   │   └── # fallback: add to package.json  "overrides": { "qs": "6.7.3" }  (then npm install)
     │   ├── Affected modules [app-wide]
     │   │   ├── routes  (1 file)
-    │   │   └── (root)  (1 file)
+    │   │   └── src (top-level files)  (1 file)
     │   ├── Test
     │   │   ├── web/test/users.test.js
     │   │   ├── run: npm run lint
@@ -50,7 +50,7 @@ demo  (2 components with findings · 3 vulnerable packages)
         │   └── npm update lodash
         ├── Affected modules [app-wide]
         │   ├── routes  (1 file)
-        │   └── (root)  (1 file)
+        │   └── src (top-level files)  (1 file)
         ├── Test
         │   ├── web/test/users.test.js
         │   ├── run: npm run lint
@@ -60,7 +60,7 @@ demo  (2 components with findings · 3 vulnerable packages)
             └── Package is used app-wide (2 source files): more code paths to regress.
 ```
 
-## B. By module → vulnerable packages that touch it (what to regression-test)
+## B. Regression test map: module → vulnerable packages → tests (what to retest)
 
 ```
 demo
@@ -69,12 +69,12 @@ demo
 │       ├── 🟡 flask 2.0.0 → 2.2.5  ⚡possible
 │       └── tests: api/tests/test_main.py
 └── web
-    ├── 🔴 (root)  (2 files)
+    ├── 🔴 routes  (1 file)
     │   ├── 🔴 qs 6.7.0 → 6.7.3  ⚡possible
     │   ├── 🟠 lodash 4.17.20 → 4.17.21  ⚡unlikely
-    │   └── tests: (none found)
-    └── 🔴 routes  (2 files)
+    │   └── tests: web/test/users.test.js
+    └── 🔴 src (top-level files)  (1 file)
         ├── 🔴 qs 6.7.0 → 6.7.3  ⚡possible
         ├── 🟠 lodash 4.17.20 → 4.17.21  ⚡unlikely
-        └── tests: web/test/users.test.js
+        └── tests: ⚠ NONE FOUND - test this module manually
 ```

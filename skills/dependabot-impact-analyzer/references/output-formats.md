@@ -14,9 +14,10 @@
 ## Report format (sections)
 
 1. Executive summary: counts by risk and by breaking-change likelihood, findings table, suggested merge order.
-2. Per vulnerability: metadata table, advisories, why this rating, fix commands, breaking-change assessment,
+2. Regression testing scope: every module to retest (priority, triggering packages, existing tests, gaps, manual checks), per component.
+3. Per vulnerability: metadata table, advisories, why this rating, fix commands, breaking-change assessment,
    affected modules table, test checklist.
-3. Coverage and limits: what was scanned, degraded sources, heuristics used.
+4. Coverage and limits: what was scanned, degraded sources, heuristics used.
 
 ## Tree format
 

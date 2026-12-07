@@ -106,8 +106,10 @@ class PipelineTests(unittest.TestCase):
         tree = open(os.path.join(self.tmp, "dependabot-impact-tree.md"), encoding="utf-8").read()
         self.assertIn("Executive summary", rep)
         self.assertIn("What to test", rep)
+        self.assertIn("Regression testing scope", rep)
+        self.assertIn("web/test/users.test.js", rep)
         self.assertIn("├──", tree)
-        self.assertIn("By module", tree)
+        self.assertIn("Regression test map", tree)
 
     def test_notes_override(self):
         notes = os.path.join(self.tmp, "notes.json")

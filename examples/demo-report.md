@@ -1,6 +1,6 @@
 # Dependabot Vulnerability Impact Report — demo
 
-_Generated 2026-12-07 19:14 UTC · advisory source: **demo fixture (stub data)** (unauthenticated)_
+_Generated 2026-12-07 19:28 UTC · advisory source: **demo fixture (stub data)** (unauthenticated)_
 
 ## 1. Executive summary
 
@@ -29,9 +29,35 @@ Low-breaking-risk fixes first (quick wins), riskiest last so they get the most t
 2. `qs` 6.7.0 → 6.7.3 — critical risk, breaking: possible
 3. `flask` 2.0.0 → 2.2.5 — medium risk, breaking: possible
 
-## 2. Vulnerability details
+## 2. Regression testing scope: which modules to retest
 
-### 2.1 🔴 CRITICAL — `qs` 6.7.0 → 6.7.3
+Everything below changes when the fixes are applied. Retest the modules in the order shown (highest risk first). A module is listed because it **imports a vulnerable package** (directly or through the direct dependency that pulls it in). **No automated test found** means you must test it manually.
+
+### `api`
+
+| Priority | Module (directory) | Files affected | Triggered by (package · risk) | Existing tests to run | Manual checks |
+|---|---|---:|---|---|---|
+| 🟡 Medium | `app` | 1 | `flask` · medium | `api/tests/test_main.py` | Run tests; hit all routes<br>Run the FULL test-suite plus a smoke test of the production build. |
+
+**Run for this component:**
+
+- [ ] `pytest`  _(in `api`, test)_
+
+### `web`
+
+| Priority | Module (directory) | Files affected | Triggered by (package · risk) | Existing tests to run | Manual checks |
+|---|---|---:|---|---|---|
+| 🔴 Critical | `routes` | 1 | `lodash` · high<br>`qs` · critical | `web/test/users.test.js` | Hit every route; verify middleware order, CORS and error handlers<br>Run the FULL test-suite plus a smoke test of the production build.<br>Run unit tests around data transformation code |
+| 🔴 Critical | `src (top-level files)` | 1 | `lodash` · high<br>`qs` · critical | ⚠️ **No automated test found** | Hit every route; verify middleware order, CORS and error handlers<br>Run the FULL test-suite plus a smoke test of the production build.<br>Run unit tests around data transformation code |
+
+**Run for this component:**
+
+- [ ] `npm run lint`  _(in `web`, lint)_
+- [ ] `npm test`  _(in `web`, test)_
+
+## 3. Vulnerability details
+
+### 3.1 🔴 CRITICAL — `qs` 6.7.0 → 6.7.3
 
 | | |
 |---|---|
@@ -74,7 +100,7 @@ Blast radius: **app-wide** (2 of 2 source files)
 | Module | Files | Example usage |
 |---|---:|---|
 | `routes` | 1 | `web/src/routes/users.js:1` |
-| `(root)` | 1 | `web/src/server.js:1` |
+| `src (top-level files)` | 1 | `web/src/server.js:1` |
 
 **What to test before production**
 
@@ -88,7 +114,7 @@ Areas: HTTP server / middleware
 
 ---
 
-### 2.2 🟠 HIGH — `lodash` 4.17.20 → 4.17.21
+### 3.2 🟠 HIGH — `lodash` 4.17.20 → 4.17.21
 
 | | |
 |---|---|
@@ -127,7 +153,7 @@ Blast radius: **app-wide** (2 of 2 source files)
 | Module | Files | Example usage |
 |---|---:|---|
 | `routes` | 1 | `web/src/routes/users.js:2` |
-| `(root)` | 1 | `web/src/server.js:2` |
+| `src (top-level files)` | 1 | `web/src/server.js:2` |
 
 **What to test before production**
 
@@ -141,7 +167,7 @@ Areas: utility helpers
 
 ---
 
-### 2.3 🟡 MEDIUM — `flask` 2.0.0 → 2.2.5
+### 3.3 🟡 MEDIUM — `flask` 2.0.0 → 2.2.5
 
 | | |
 |---|---|
@@ -192,7 +218,7 @@ Areas: HTTP routing
 
 ---
 
-## 3. Coverage and limits
+## 4. Coverage and limits
 
 - Components scanned: `api` (pypi), `web` (npm)
 - `api`: requirements*.txt used as lock: only '==' pinned lines are analysed.
