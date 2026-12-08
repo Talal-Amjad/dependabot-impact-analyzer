@@ -6,20 +6,17 @@ the same commit always gives the same report, whether it comes from the local cl
 Uncommitted edits, other branches, ignored files and node_modules cannot change the outcome.
 
 Modes
-  local   default branch of the repository on this machine  (RECOMMENDED: includes unpushed commits)
-  github  default branch as it is on GitHub right now       (fresh shallow clone)
+  local    default branch of the repository on this machine  (RECOMMENDED)
+  current  the branch checked out right now (committed state)
 
-Security: this module never reads, extracts or prints credentials. GitHub URLs are rebuilt from the plain
-"owner/repo" slug, so a token embedded in a git remote is never used or shown. Private repositories are
-cloned with the user's own git configuration (credential manager, ssh agent); if that fails we say so.
+Everything is read from the local git repository: no network access, no credentials. A token embedded in a
+git remote URL is never used or printed.
 """
 import io
 import os
 import re
 import subprocess
 import tarfile
-import tempfile
-import shutil
 
 DEFAULT_CANDIDATES = ("main", "master", "trunk", "develop")
 
@@ -30,7 +27,7 @@ def git(args, cwd=None, timeout=60):
 
 
 def parse_slug(url):
-    """'https://user:token@github.com/o/r.git' | 'git@github.com:o/r.git' -> 'o/r' (credentials dropped)."""
+    """Remote URL -> 'owner/repo' for display only (credentials dropped)."""
     m = re.search(r"github\.com[:/]+([^/\s]+)/([^/\s]+?)(?:\.git)?/?$", (url or "").strip())
     return "%s/%s" % (m.group(1), m.group(2)) if m else None
 
@@ -62,29 +59,6 @@ def local_default_branch(repo):
             return cand
     rc, out, _ = git(["rev-parse", "--abbrev-ref", "HEAD"], cwd=repo)
     return out if rc == 0 and out != "HEAD" else None
-
-
-def remote_default(slug_or_url, timeout=30):
-    """(branch, sha) of the default branch on the remote, or (None, None)."""
-    url = _clone_url(slug_or_url)
-    rc, out, _ = git(["ls-remote", "--symref", url, "HEAD"], timeout=timeout)
-    if rc != 0:
-        return None, None
-    branch = sha = None
-    for ln in out.splitlines():
-        m = re.match(r"^ref:\s+refs/heads/(\S+)\s+HEAD$", ln)
-        if m:
-            branch = m.group(1)
-        m = re.match(r"^([0-9a-f]{40})\s+HEAD$", ln)
-        if m:
-            sha = m.group(1)
-    return branch, sha
-
-
-def _clone_url(slug_or_url):
-    if re.match(r"^[\w.-]+/[\w.-]+$", slug_or_url):
-        return "https://github.com/%s.git" % slug_or_url
-    return slug_or_url  # explicit URL (used by tests with file:// remotes); never taken from the git remote
 
 
 def extract_archive(repo_dir, rev, dest):
@@ -147,24 +121,3 @@ def snapshot_local(repo, dest, current=False):
             "label": "current local branch" if current else "local default branch", "branch": branch, "sha": sha,
             "slug": origin_slug(top), "sync": sync, "current_branch": cur if rc == 0 else None,
             "uncommitted_changes": bool(dirty), "toplevel": top}
-
-
-def snapshot_github(slug_or_url, dest, branch=None):
-    slug = parse_slug(slug_or_url) or (slug_or_url if re.match(r"^[\w.-]+/[\w.-]+$", slug_or_url) else None)
-    url = _clone_url(slug_or_url)
-    tmp = tempfile.mkdtemp(prefix="dia-clone-")
-    try:
-        args = ["clone", "--quiet", "--depth", "1", "--no-tags"]
-        if branch:
-            args += ["--branch", branch]
-        rc, _, err = git(args + [url, tmp], timeout=300)
-        if rc != 0:
-            raise RuntimeError("could not clone %s from GitHub (private repo? run `gh auth login` or sign in with "
-                               "your git credential manager, then retry). git said: %s" % (slug or url, err[:200]))
-        _, sha, _ = git(["rev-parse", "HEAD"], cwd=tmp)
-        _, br, _ = git(["rev-parse", "--abbrev-ref", "HEAD"], cwd=tmp)
-        extract_archive(tmp, sha, dest)
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
-    return {"mode": "github", "label": "GitHub default branch", "branch": branch or br, "sha": sha,
-            "slug": slug, "sync": "fresh clone of GitHub", "current_branch": None, "uncommitted_changes": False}

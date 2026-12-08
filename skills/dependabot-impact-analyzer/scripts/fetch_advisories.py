@@ -2,19 +2,17 @@
 """Stage 2 - find known vulnerabilities for every inventoried package.
 
 Sources (--source):
-  auto        Dependabot alerts ONLY if the user opted in (--use-gh-auth or --alerts file), else public sources.
-  dependabot  Real Dependabot alerts: --alerts alerts.json (from `gh api`) or fetched live.
+  auto        Dependabot alerts only if the user supplies an --alerts file, else public sources.
+  dependabot  Real Dependabot alerts from a user-supplied file: --alerts alerts.json.
   ghsa        GitHub Advisory Database (the database Dependabot itself uses). Works without a token
               (60 requests/hour); results are cached and other public sources are used as fallback.
   osv         https://api.osv.dev (batch).
   npm         npm registry bulk advisory endpoint (npm packages only).
 
-SECURITY: no credential is ever used unless the user explicitly opts in with --use-gh-auth. Even then we only
-use the GitHub CLI's own login (`gh auth token`) or the GITHUB_TOKEN the user already exported. Tokens are
-never read from git remotes, .env files or config, and never printed.
+SECURITY: this tool never uses any GitHub token or login. Advisory lookups are anonymous requests to public APIs.
 
 Usage: fetch_advisories.py inventory.json --out advisories.json [--source auto] [--alerts f.json]
-                           [--repo owner/name] [--prs prs.json] [--use-gh-auth]
+                           [--repo owner/name] [--prs prs.json]
 """
 import argparse
 import json
@@ -87,22 +85,9 @@ def cached_get(url, headers):
     return data, hdr
 
 
-def gh_headers(use_auth=False):
-    """Public (anonymous) headers by default. A credential is attached ONLY when use_auth is True, i.e. the
-    user explicitly consented. The token comes from the user's own `gh` login or exported GITHUB_TOKEN."""
-    h = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}
-    if not use_auth:
-        return h, False
-    tok = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
-    if not tok and shutil.which("gh"):
-        try:
-            tok = subprocess.run(["gh", "auth", "token"], capture_output=True, text=True,
-                                 timeout=15).stdout.strip() or None
-        except Exception:  # noqa: BLE001
-            tok = None
-    if tok:
-        h["Authorization"] = "Bearer " + tok
-    return h, bool(tok)
+def gh_headers():
+    """Anonymous headers only. No token or login is ever attached."""
+    return {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}, False
 
 
 def detect_repo(root):
@@ -214,33 +199,7 @@ def load_alerts(alerts_path, repo, headers, have_token):
             for chunk in re.findall(r"\[.*?\](?=\s*\[|\s*$)", txt, re.S):
                 data += json.loads(chunk)
         return data
-    if not repo:
-        raise RuntimeError("no GitHub repo detected")
-    if not have_token:
-        raise RuntimeError("Dependabot alerts need your GitHub login; re-run with --use-gh-auth (opt-in)")
-    if shutil.which("gh"):
-        r = subprocess.run(["gh", "api", "--paginate", "-X", "GET",
-                            "repos/%s/dependabot/alerts?state=open&per_page=100" % repo],
-                           capture_output=True, text=True, timeout=120)
-        if r.returncode == 0 and r.stdout.strip():
-            txt = r.stdout.strip()
-            try:
-                return json.loads(txt)
-            except ValueError:
-                out = []
-                for chunk in re.findall(r"\[.*?\](?=\s*\[|\s*$)", txt, re.S):
-                    out += json.loads(chunk)
-                return out
-        log("  gh api failed: %s" % (r.stderr.strip()[:200]))
-    if have_token:
-        out, url = [], "https://api.github.com/repos/%s/dependabot/alerts?state=open&per_page=100" % repo
-        while url:
-            data, hdr = http(url, headers=headers)
-            out += data
-            nxt = re.search(r'<([^>]+)>;\s*rel="next"', hdr.get("Link") or hdr.get("link") or "")
-            url = nxt.group(1) if nxt else None
-        return out
-    raise RuntimeError("Dependabot alerts need `gh auth login` with security_events access")
+    raise RuntimeError("Dependabot alerts are only read from a file you provide (--alerts alerts.json)")
 
 
 def from_alerts(inv, alerts):
@@ -432,16 +391,8 @@ def sub_inventory(inv, eco):
 
 
 # -------------------------------------------------------------- Dependabot PRs
-def load_prs(path_or_none, repo, use_auth=False):
-    data = None
-    if path_or_none:
-        data = load_json(path_or_none)
-    elif use_auth and repo and shutil.which("gh"):
-        r = subprocess.run(["gh", "pr", "list", "--repo", repo, "--author", "app/dependabot", "--state",
-                            "open", "--limit", "100", "--json", "number,title,url,body,headRefName"],
-                           capture_output=True, text=True, timeout=60)
-        if r.returncode == 0:
-            data = json.loads(r.stdout or "[]")
+def load_prs(path_or_none, repo=None):
+    data = load_json(path_or_none) if path_or_none else None
     return data or []
 
 
@@ -487,7 +438,7 @@ def per_ecosystem(inv, headers, warnings):
         sys.exit("error: no advisory source worked: " + "; ".join(warnings))
     if any(u.endswith(":pypi") for u in used):
         warnings.append("PyPI fallback has no severity data: severities are estimated as 'medium'. "
-                        "Opt in to --use-gh-auth for accurate severities.")
+                        "Provide an --alerts file for accurate severities.")
     return recs, ",".join(used)
 
 
@@ -509,14 +460,12 @@ def main():
     ap.add_argument("--alerts", help="Dependabot alerts JSON from: gh api --paginate repos/O/R/dependabot/alerts")
     ap.add_argument("--repo", help="owner/name (default: detected from git remote)")
     ap.add_argument("--prs", help="Dependabot PR list JSON (gh pr list --json number,title,url,body)")
-    ap.add_argument("--use-gh-auth", action="store_true",
-                    help="OPT-IN: use the user's own GitHub login (gh CLI / exported GITHUB_TOKEN) for Dependabot alerts")
     a = ap.parse_args()
     inv = load_json(a.inventory)
     if not inv:
         sys.exit("error: cannot read inventory %s" % a.inventory)
     repo = a.repo or detect_repo(inv["repo"])
-    headers, have_token = gh_headers(a.use_gh_auth)
+    headers, have_token = gh_headers()
     recs, used, warnings = [], None, []
 
     def try_dependabot():
@@ -552,7 +501,7 @@ def main():
     partial = []
     if used == "npm":
         partial.append("npm bulk endpoint covers npm packages only; other ecosystems were not checked.")
-    recs = finalize(attach_prs(recs, load_prs(a.prs, repo, a.use_gh_auth)))
+    recs = finalize(attach_prs(recs, load_prs(a.prs, repo)))
     out = {"source": used, "repo_slug": repo, "authenticated": have_token, "warnings": warnings + partial,
            "generated": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "advisories": recs}
     dump_json(out, a.out)

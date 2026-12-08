@@ -168,14 +168,16 @@ class SnapshotTests(unittest.TestCase):
         json.dump({"source": "stub", "advisories": stub, "warnings": []}, open(cls.adv, "w"))
         cls.out = os.path.join(cls.tmp, "out")
 
-    def test_local_and_github_are_identical(self):
-        r = run("run_analysis.py", self.src, "--out", self.out, "--verify-identical", "--repo-slug",
-                "file://" + self.bare.replace(os.sep, "/"), "--advisories", self.adv, "--offline", "--no-pdf")
-        self.assertIn("IDENTICAL", r.stdout)
+    def test_local_and_current_identical_on_same_commit(self):
+        outs = {}
+        for mode in ("local", "current"):
+            outs[mode] = os.path.join(self.tmp, "o_" + mode)
+            run("run_analysis.py", self.src, "--out", outs[mode], "--from", mode, "--advisories", self.adv,
+                "--offline", "--no-pdf")
         for name in ("dependabot-impact-report.md", "dependabot-impact-tree.md"):
             texts = []
-            for mode in ("local", "github"):
-                t = open(os.path.join(self.out, mode, name), encoding="utf-8").read()
+            for mode in outs:
+                t = open(os.path.join(outs[mode], name), encoding="utf-8").read()
                 texts.append("\n".join(l for l in t.splitlines() if "Run info" not in l))
             self.assertEqual(texts[0], texts[1])
 
@@ -206,6 +208,7 @@ class SnapshotTests(unittest.TestCase):
             self.assertNotIn("Authorization", h)
         finally:
             del os.environ["GITHUB_TOKEN"]
+        self.assertNotIn("gh auth token", open(fa.__file__, encoding="utf-8").read())
 
     def test_slug_strips_credentials(self):
         import snapshot

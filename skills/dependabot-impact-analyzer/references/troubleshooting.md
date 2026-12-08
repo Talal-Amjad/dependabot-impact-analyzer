@@ -2,7 +2,7 @@
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `GitHub API returned 403` / "rate limit" | Unauthenticated GitHub API allows 60 requests/hour | Wait and re-run (results are cached 6h and other public sources are used as fallback). Optionally opt in to `--use-gh-auth` with your own `gh auth login`; the skill never takes tokens from elsewhere. |
+| `GitHub API returned 403` / "rate limit" | Unauthenticated GitHub API allows 60 requests/hour | Wait and re-run (results are cached 6h and other public sources are used as fallback). |
 | `no advisory source worked` | No network / blocked hosts | Provide `--alerts alerts.json` (from `gh api`), or try `--source osv` / `--source npm`. Never fabricate advisories. |
 | Versions shown as ranges, note "No package-lock.json" | No lockfile committed | Results are approximate. Generate a lockfile (`npm i --package-lock-only`, `uv lock`) and re-run. |
 | `requirements.txt` repo reports few packages | Only `==` pins are analysed | Pin or lock dependencies, or use `pip-compile`/`uv pip compile` first. |
