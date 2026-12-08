@@ -1,7 +1,7 @@
 {
   "name": "dependabot-impact-analyzer",
   "description": "Explains the real impact of Dependabot security fixes: affected modules, tests to run, risk rating and breaking-change likelihood, as a report and a tree.",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "author": {
     "name": "Talal Amjad",
     "url": "https://github.com/Talal-Amjad"

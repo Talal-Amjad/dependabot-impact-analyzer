@@ -187,8 +187,16 @@ def render_report(an):
     L = []
     w = L.append
     w("# Dependabot Vulnerability Impact Report — %s\n" % m["repo"])
-    w("_Generated %s · advisory source: **%s**%s_\n" % (
-        m["generated"], m["advisory_source"], "" if m.get("authenticated") else " (unauthenticated)"))
+    src = m.get("source") or {}
+    if src.get("sha"):
+        w("**Analyzed:** default branch `%s` @ commit `%s`  " % (src.get("branch"), src["sha"][:10]))
+        w("**Result fingerprint:** `%s` (same commit + same advisory data = same fingerprint)\n" % m.get("fingerprint"))
+    else:
+        w("**Analyzed:** working folder (not a pinned commit)  ")
+        w("**Result fingerprint:** `%s`\n" % m.get("fingerprint"))
+    w("_Run info (excluded when comparing runs): generated %s · advisory source: %s%s · where: %s_\n" % (
+        m["generated"], m["advisory_source"], " + your GitHub login" if m.get("authenticated") else " (public data, no login used)",
+        src.get("label", "local folder")))
     w("## 1. Executive summary\n")
     if not fs:
         w("**No known vulnerabilities were found** in the scanned manifests. See *Coverage* for what was checked.\n")

@@ -57,7 +57,7 @@ cp -r dependabot-impact-analyzer/skills/dependabot-impact-analyzer ~/.claude/ski
 
 ## Use
 
-**One-command way (Claude Code):** type `/vulnerability-report` (or `/vulnerability-report path/to/project`). It analyses the current folder, asks nothing unless it has to, and delivers the report and tree as Markdown and PDF. If your Claude Code shows plugin commands with a prefix, use `/dependabot-impact-analyzer:vulnerability-report`.
+**One-command way (Claude Code):** type `/vulnerability-report` (or `/vulnerability-report path/to/project`). It asks two quick questions (what to analyze: **local default branch (recommended)** or **GitHub default branch**; and whether to use your GitHub login, default No), then delivers the report and tree as Markdown and PDF. If your Claude Code shows plugin commands with a prefix, use `/dependabot-impact-analyzer:vulnerability-report`.
 
 **Or just ask:**
 
@@ -65,19 +65,20 @@ cp -r dependabot-impact-analyzer/skills/dependabot-impact-analyzer ~/.claude/ski
 - "Dependabot opened PR #42, what will it affect and is it a breaking change?"
 - "Give me the vulnerability impact report and tree for `./my-project`."
 
-For the most accurate results, give it real Dependabot data:
+### Security: credentials are never used without your consent
 
-```bash
-gh auth login                                  # or: export GITHUB_TOKEN=...
-```
+- By default **no token or login is used**. Advisories come from public data (GitHub Advisory Database, OSV, npm, PyPI), the same data Dependabot uses.
+- Real Dependabot alerts need your own GitHub login. They are fetched **only** if you say yes (`--use-gh-auth`), using your own `gh auth login` session.
+- The skill never reads tokens from your git remote, `.env` files or config, and never prints one. If your remote URL embeds a token, you get a warning to revoke it.
 
-Without credentials it falls back to the GitHub Advisory Database (the same data Dependabot uses; 60 requests/hour
-unauthenticated, so set a token for big repos).
+### Local vs GitHub gives identical results
+
+Both options analyze an exact committed snapshot of the default branch, so the same commit gives the same report content (header shows `branch @ commit` and a result fingerprint). Check it yourself with `--verify-identical`. Uncommitted edits are excluded; if local is ahead of GitHub (unpushed commits) the commits differ and the report says so.
 
 ### Run the scripts directly (no AI needed for the data part)
 
 ```bash
-python skills/dependabot-impact-analyzer/scripts/run_analysis.py /path/to/repo --out ./impact-output
+python skills/dependabot-impact-analyzer/scripts/run_analysis.py /path/to/repo --from local --out ./impact-output
 ```
 
 Stages: `scan_inventory.py` → `fetch_advisories.py` → `trace_usage.py` → `assess_risk.py` → `render_reports.py`.

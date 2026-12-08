@@ -143,5 +143,65 @@ class PipelineTests(unittest.TestCase):
         self.assertIn("Agent review: x", open(os.path.join(out, "dependabot-impact-report.md"), encoding="utf-8").read())
 
 
+def _git(*args, cwd=None):
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t"] + list(args), cwd=cwd,
+                   check=True, capture_output=True)
+
+
+@unittest.skipUnless(__import__("shutil").which("git"), "git not installed")
+class SnapshotTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import shutil
+        cls.tmp = tempfile.mkdtemp()
+        cls.src = os.path.join(cls.tmp, "src")
+        shutil.copytree(os.path.join(FIX, "demo"), cls.src)
+        _git("init", "-q", "-b", "main", cwd=cls.src)
+        _git("add", "-A", cwd=cls.src)
+        _git("commit", "-qm", "init", cwd=cls.src)
+        cls.bare = os.path.join(cls.tmp, "bare.git")
+        _git("clone", "-q", "--bare", cls.src, cls.bare)
+        _git("remote", "add", "origin", cls.bare, cwd=cls.src)
+        _git("fetch", "-q", "origin", cwd=cls.src)
+        stub = json.load(open(os.path.join(FIX, "advisories_stub.json")))
+        cls.adv = os.path.join(cls.tmp, "adv.json")
+        json.dump({"source": "stub", "advisories": stub, "warnings": []}, open(cls.adv, "w"))
+        cls.out = os.path.join(cls.tmp, "out")
+
+    def test_local_and_github_are_identical(self):
+        r = run("run_analysis.py", self.src, "--out", self.out, "--verify-identical", "--repo-slug",
+                "file://" + self.bare.replace(os.sep, "/"), "--advisories", self.adv, "--offline", "--no-pdf")
+        self.assertIn("IDENTICAL", r.stdout)
+        for name in ("dependabot-impact-report.md", "dependabot-impact-tree.md"):
+            texts = []
+            for mode in ("local", "github"):
+                t = open(os.path.join(self.out, mode, name), encoding="utf-8").read()
+                texts.append("\n".join(l for l in t.splitlines() if "Run info" not in l))
+            self.assertEqual(texts[0], texts[1])
+
+    def test_uncommitted_changes_are_ignored(self):
+        with open(os.path.join(self.src, "web", "package.json"), "a") as fh:
+            fh.write("\n")
+        out = os.path.join(self.tmp, "out2")
+        r = run("run_analysis.py", self.src, "--out", out, "--from", "local", "--advisories", self.adv,
+                "--offline", "--no-pdf")
+        self.assertIn("uncommitted", r.stdout)
+
+    def test_no_credentials_by_default(self):
+        import fetch_advisories as fa
+        os.environ["GITHUB_TOKEN"] = "should-not-be-used"
+        try:
+            h, have = fa.gh_headers()
+            self.assertFalse(have)
+            self.assertNotIn("Authorization", h)
+        finally:
+            del os.environ["GITHUB_TOKEN"]
+
+    def test_slug_strips_credentials(self):
+        import snapshot
+        self.assertEqual(snapshot.parse_slug("https://user:secret@github.com/o/r.git"), "o/r")
+        self.assertEqual(snapshot.parse_slug("git@github.com:o/r.git"), "o/r")
+
+
 if __name__ == "__main__":
     unittest.main()

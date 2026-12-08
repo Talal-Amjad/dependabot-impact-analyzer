@@ -553,7 +553,7 @@ def read_dependabot_config(root):
 
 
 # ------------------------------------------------------------------------- main
-def inventory(root):
+def inventory(root, name=None):
     root = os.path.abspath(root)
     comps = []
     for dp, fns in walk(root):
@@ -598,7 +598,7 @@ def inventory(root):
             c["id"] = "%s@%s" % (c["ecosystem"], c["dir"])
             comps.append(c)
     comps.sort(key=lambda c: (c["dir"], c["ecosystem"]))
-    return {"repo": root, "repo_name": os.path.basename(root), "components": comps,
+    return {"repo": root, "repo_name": name or os.path.basename(root), "components": comps,
             "infra": scan_infra(root), "dependabot_config": read_dependabot_config(root)}
 
 
@@ -606,10 +606,14 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("repo")
     ap.add_argument("--out", default="inventory.json")
+    ap.add_argument("--name", help="repository display name (default: folder name)")
+    ap.add_argument("--source-meta", help="JSON file describing the analysed snapshot (branch, commit, ...)")
     a = ap.parse_args()
     if not os.path.isdir(a.repo):
         sys.exit("error: %s is not a directory" % a.repo)
-    inv = inventory(a.repo)
+    inv = inventory(a.repo, a.name)
+    if a.source_meta:
+        inv["source"] = load_json(a.source_meta)
     dump_json(inv, a.out)
     for c in inv["components"]:
         direct = sum(1 for p in c["packages"] if p["direct"])

@@ -2,10 +2,10 @@
 name: dependabot-impact-analyzer
 description: Produces a dependency vulnerability report for a code repository: finds vulnerable packages (Dependabot alerts and PRs, GitHub advisories, CVEs, GHSA), explains each one, shows which product features and modules the fix affects, what to regression-test, the Critical/High/Medium/Low risk, and whether upgrading is likely to be a breaking change. Delivers a report and a tree view, as Markdown and PDF. Works for any language (npm, Python, Go, Rust, Java, .NET, PHP, Ruby, Dart, Swift). Use when the user asks for a vulnerability report, security report, vulnerable dependencies or packages, Dependabot issues, npm audit or pip audit results, or what a security upgrade will break or affect before merging to production.
 license: MIT
-compatibility: Needs Python 3.10+ (standard library only) and network access to api.github.com and package registries. Optional - gh CLI or GITHUB_TOKEN for real Dependabot alerts and higher rate limits.
+compatibility: Needs Python 3.10+ (standard library only) and network access to api.github.com and package registries. Optional and opt-in only - your own GitHub login (gh CLI) for real Dependabot alerts.
 metadata:
   author: Talal-Amjad
-  version: "1.0.0"
+  version: "1.2.0"
 ---
 
 # Dependabot Impact Analyzer
@@ -20,9 +20,37 @@ add judgement through a notes file.
 ## Invocation
 
 Triggered by the user asking for a vulnerability / security / Dependabot report, or explicitly by the plugin
-command `/vulnerability-report [path]`. When it is invoked with little or no detail, **do not interview the
-user**: analyse the current working directory with default options and deliver everything. Ask one short
-question only if no manifests are found or the folder holds several unrelated projects.
+command `/vulnerability-report [path]`.
+
+### Ask these two questions first (use the question tool when available)
+
+**Question 1 - What should be analyzed?** (always ask, even when the request is vague)
+1. **Local machine - default branch (Recommended)**: the committed default branch of the local clone
+   (`--from local`). Fast, works offline for the code part, includes commits not yet pushed.
+2. **GitHub - default branch**: a fresh clone of the repository's default branch on GitHub (`--from github`).
+
+Both analyse an exact commit snapshot (uncommitted edits, other branches and ignored files are excluded), so
+**the same commit always gives identical report content**; the report header shows `branch @ commit` and a
+result fingerprint. If the user wants proof, run with `--verify-identical` (runs both and compares).
+If the folder is not a git repo, or the user explicitly wants uncommitted work, use `--from working-tree` and
+say that this result is not reproducible.
+
+**Question 2 - Use your GitHub login for real Dependabot alerts?** Default **No**. Ask it as a short yes/no
+question and explain that "No" uses public advisory data (GitHub Advisory Database, OSV, npm, PyPI) which
+matches Dependabot's data. Only on an explicit "Yes" pass `--use-gh-auth`.
+
+### Credential rules (non-negotiable)
+
+- **Never use a credential the user has not approved in this conversation.** No token is used by default.
+- **Never extract, read, copy or reuse a token** from a git remote URL, `.git/config`, `.env` files, shell
+  history, config or credential-helper files, or environment variables on your own initiative, and never put one
+  into `GITHUB_TOKEN`/`GH_TOKEN` yourself. Do not print a token, ever.
+- `--use-gh-auth` uses only the user's own `gh auth login` session (or a `GITHUB_TOKEN` they exported
+  themselves), and only after they said yes to Question 2.
+- If you notice a token inside a remote URL (the scripts print a warning), tell the user it is stored in plain
+  text, recommend revoking/rotating it and using a credential manager, and carry on without using it.
+- A private repo that cannot be cloned is reported as an error; ask the user to sign in via their own git setup.
+  Do not work around it.
 
 ## Deliverables (always both, each as Markdown and PDF)
 
@@ -54,19 +82,19 @@ Copy this checklist and tick it off:
   scanner finds every manifest/lockfile recursively and skips `node_modules`, `.venv`, build output, etc.
 - Check project docs (`CLAUDE.md`, `README`, `CONTRIBUTING`) for the project's **own test commands** and
   mention them in the test plan if they differ from the auto-detected ones.
-- Best advisory source is the real Dependabot alerts. If `gh` is authenticated or `GITHUB_TOKEN` is set the
-  script uses them automatically. Otherwise it queries the GitHub Advisory Database (the same data Dependabot
-  uses). To feed alerts manually:
+- Default advisory source is public data (GitHub Advisory Database, the data Dependabot uses, plus OSV / npm /
+  PyPI fallbacks); no login needed. Real Dependabot alerts are used only if the user opted in (Question 2) or
+  provides a file. To feed alerts manually:
   `gh api --paginate "repos/OWNER/REPO/dependabot/alerts?state=open&per_page=100" > alerts.json`
   and Dependabot PRs: `gh pr list --author "app/dependabot" --json number,title,url,body > prs.json`.
 
 ### 2. Run the pipeline
 ```bash
-python scripts/run_analysis.py <repo-path> --out <output-dir> [--alerts alerts.json] [--prs prs.json]
+python scripts/run_analysis.py <repo-path> --from local|github --out <output-dir> [--use-gh-auth] [--alerts alerts.json] [--prs prs.json]
 ```
 Write the output **outside** the analysed repo (or into a git-ignored folder) so the repo stays clean.
 Useful flags: `--source ghsa|osv|npm|dependabot`, `--offline` (skip registry compatibility checks),
-`--module-depth N` (module granularity, default 4), `--repo-slug owner/name`, `--no-pdf` (Markdown only).
+`--module-depth N` (module granularity, default 4), `--repo-slug owner/name`, `--no-pdf` (Markdown only), `--verify-identical`, `--from working-tree`.
 Stages can also be run individually; see `python scripts/<stage>.py --help`.
 
 If a stage fails, read [references/troubleshooting.md](references/troubleshooting.md) (rate limits, no

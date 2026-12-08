@@ -51,8 +51,8 @@ def dump_json(obj, path):
 def walk(root, skip_dirs=SKIP_DIRS):
     """Yield (dirpath, filenames) while skipping heavy/generated directories."""
     for dp, dns, fns in os.walk(root):
-        dns[:] = [d for d in dns if d not in skip_dirs]
-        yield dp, fns
+        dns[:] = sorted(d for d in dns if d not in skip_dirs)  # sorted -> deterministic output
+        yield dp, sorted(fns)
 
 
 def rel(path, root):

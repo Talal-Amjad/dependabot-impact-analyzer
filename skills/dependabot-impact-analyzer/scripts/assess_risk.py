@@ -285,7 +285,13 @@ def main():
     summary = {"total_findings": len(findings), "total_advisories": len(adv["advisories"]),
                "by_risk": {k: sum(1 for f in findings if f["risk"] == k) for k in order},
                "by_breaking": {k: sum(1 for f in findings if f["breaking"]["level"] == k) for k in bo}}
+    import hashlib
+    fp_src = json.dumps([[f["component"], f["package"], f.get("installed"), f["risk"], f["breaking"]["level"],
+                          sorted(str(x.get("id")) for x in f.get("advisories", []))] for f in findings],
+                        sort_keys=True)
     out = {"meta": {"repo": inv["repo_name"], "generated": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()),
+                    "source": inv.get("source"),
+                    "fingerprint": hashlib.sha256(fp_src.encode()).hexdigest()[:12],
                     "advisory_source": adv["source"], "warnings": adv.get("warnings", []),
                     "authenticated": adv.get("authenticated"), "offline": a.offline,
                     "dependabot_config": inv.get("dependabot_config"),
