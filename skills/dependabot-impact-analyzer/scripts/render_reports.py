@@ -189,7 +189,7 @@ def render_report(an):
     w("# Dependabot Vulnerability Impact Report — %s\n" % m["repo"])
     src = m.get("source") or {}
     if src.get("sha"):
-        w("**Analyzed:** default branch `%s` @ commit `%s`  " % (src.get("branch"), src["sha"][:10]))
+        w("**Analyzed:** branch `%s` @ commit `%s`  " % (src.get("branch"), src["sha"][:10]))
         w("**Result fingerprint:** `%s` (same commit + same advisory data = same fingerprint)\n" % m.get("fingerprint"))
     else:
         w("**Analyzed:** working folder (not a pinned commit)  ")

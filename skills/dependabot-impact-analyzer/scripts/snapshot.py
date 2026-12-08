@@ -116,11 +116,17 @@ def _texty(name):
         "Dockerfile", "Gemfile", "Gemfile.lock", "Makefile", "go.sum", "go.mod"}
 
 
-def snapshot_local(repo, dest):
+def snapshot_local(repo, dest, current=False):
+    """current=False: local default branch. current=True: the branch checked out right now (committed state)."""
     top = git_toplevel(repo)
     if not top:
         raise RuntimeError("%s is not inside a git repository" % repo)
-    branch = local_default_branch(top)
+    if current:
+        rc, branch, _ = git(["rev-parse", "--abbrev-ref", "HEAD"], cwd=top)
+        if rc != 0 or branch == "HEAD":
+            raise RuntimeError("detached HEAD or no commits: cannot determine the current branch")
+    else:
+        branch = local_default_branch(top)
     if not branch:
         raise RuntimeError("could not determine the default branch of the local repository")
     _, sha, _ = git(["rev-parse", "refs/heads/" + branch], cwd=top)
@@ -137,7 +143,8 @@ def snapshot_local(repo, dest):
             sync = "%s commit(s) ahead / %s behind origin/%s (as last fetched)" % (ahead, behind, branch)
     rc, cur, _ = git(["rev-parse", "--abbrev-ref", "HEAD"], cwd=top)
     _, dirty, _ = git(["status", "--porcelain"], cwd=top)
-    return {"mode": "local", "label": "local default branch", "branch": branch, "sha": sha,
+    return {"mode": "current" if current else "local",
+            "label": "current local branch" if current else "local default branch", "branch": branch, "sha": sha,
             "slug": origin_slug(top), "sync": sync, "current_branch": cur if rc == 0 else None,
             "uncommitted_changes": bool(dirty), "toplevel": top}
 

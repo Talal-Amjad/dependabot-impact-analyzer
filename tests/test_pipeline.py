@@ -187,6 +187,16 @@ class SnapshotTests(unittest.TestCase):
                 "--offline", "--no-pdf")
         self.assertIn("uncommitted", r.stdout)
 
+    def test_current_branch(self):
+        _git("checkout", "-q", "-b", "feature", cwd=self.src)
+        try:
+            out = os.path.join(self.tmp, "out3")
+            r = run("run_analysis.py", self.src, "--out", out, "--from", "current", "--advisories", self.adv,
+                    "--offline", "--no-pdf")
+            self.assertIn("current local branch: feature", r.stdout)
+        finally:
+            _git("checkout", "-q", "main", cwd=self.src)
+
     def test_no_credentials_by_default(self):
         import fetch_advisories as fa
         os.environ["GITHUB_TOKEN"] = "should-not-be-used"

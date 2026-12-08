@@ -57,7 +57,7 @@ cp -r dependabot-impact-analyzer/skills/dependabot-impact-analyzer ~/.claude/ski
 
 ## Use
 
-**One-command way (Claude Code):** type `/vulnerability-report` (or `/vulnerability-report path/to/project`). It asks two quick questions (what to analyze: **local default branch (recommended)** or **GitHub default branch**; and whether to use your GitHub login, default No), then delivers the report and tree as Markdown and PDF. If your Claude Code shows plugin commands with a prefix, use `/dependabot-impact-analyzer:vulnerability-report`.
+**One-command way (Claude Code):** type `/vulnerability-report` (or `/vulnerability-report path/to/project`). It asks one quick question, with three options: **1. Local default branch (recommended)**, **2. Current branch**, **3. GitHub repo (needs your `gh` login, less recommended for security)**, then delivers the report and tree as Markdown and PDF. If your Claude Code shows plugin commands with a prefix, use `/dependabot-impact-analyzer:vulnerability-report`.
 
 **Or just ask:**
 
@@ -67,8 +67,8 @@ cp -r dependabot-impact-analyzer/skills/dependabot-impact-analyzer ~/.claude/ski
 
 ### Security: credentials are never used without your consent
 
-- By default **no token or login is used**. Advisories come from public data (GitHub Advisory Database, OSV, npm, PyPI), the same data Dependabot uses.
-- Real Dependabot alerts need your own GitHub login. They are fetched **only** if you say yes (`--use-gh-auth`), using your own `gh auth login` session.
+- Options 1 and 2 use **no token or login**. Advisories come from public data (GitHub Advisory Database, OSV, npm, PyPI), the same data Dependabot uses.
+- Real Dependabot alerts need your own GitHub login. They are fetched **only** if you choose option 3 (`--use-gh-auth`), using your own `gh auth login` session.
 - The skill never reads tokens from your git remote, `.env` files or config, and never prints one. If your remote URL embeds a token, you get a warning to revoke it.
 
 ### Local vs GitHub gives identical results

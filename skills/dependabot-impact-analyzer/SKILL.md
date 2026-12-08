@@ -22,31 +22,30 @@ add judgement through a notes file.
 Triggered by the user asking for a vulnerability / security / Dependabot report, or explicitly by the plugin
 command `/vulnerability-report [path]`.
 
-### Ask these two questions first (use the question tool when available)
+### Ask ONE question first: "What should I analyze?" (use the question tool; exactly these 3 options, in this order)
 
-**Question 1 - What should be analyzed?** (always ask, even when the request is vague)
-1. **Local machine - default branch (Recommended)**: the committed default branch of the local clone
-   (`--from local`). Fast, works offline for the code part, includes commits not yet pushed.
-2. **GitHub - default branch**: a fresh clone of the repository's default branch on GitHub (`--from github`).
+1. **Local default branch (Recommended)**: committed default branch (`main`/`master`) of the local clone.
+   No GitHub access, no token. Run with `--from local`.
+2. **Current branch**: the branch checked out right now (committed state). No GitHub access, no token.
+   Run with `--from current`.
+3. **GitHub repo (requires your GitHub login via `gh`; less recommended for security)**: fresh clone of the
+   GitHub default branch plus real Dependabot alerts. Run with `--from github --use-gh-auth`. Choosing this
+   option is the user's consent to use their own `gh auth login` session; if `gh` is not logged in, tell them
+   to run `gh auth login` themselves, or offer option 1.
 
-Both analyse an exact commit snapshot (uncommitted edits, other branches and ignored files are excluded), so
-**the same commit always gives identical report content**; the report header shows `branch @ commit` and a
-result fingerprint. If the user wants proof, run with `--verify-identical` (runs both and compares).
-If the folder is not a git repo, or the user explicitly wants uncommitted work, use `--from working-tree` and
-say that this result is not reproducible.
-
-**Question 2 - Use your GitHub login for real Dependabot alerts?** Default **No**. Ask it as a short yes/no
-question and explain that "No" uses public advisory data (GitHub Advisory Database, OSV, npm, PyPI) which
-matches Dependabot's data. Only on an explicit "Yes" pass `--use-gh-auth`.
+Do not add further questions or options. Options 1 and 2 analyze an exact commit snapshot (uncommitted edits
+excluded), so the same commit gives identical report content to GitHub's (header shows `branch @ commit` plus
+a result fingerprint; `--verify-identical` compares local and GitHub runs). Use `--from working-tree` only if
+the folder is not a git repo, and say the result is not reproducible.
 
 ### Credential rules (non-negotiable)
 
-- **Never use a credential the user has not approved in this conversation.** No token is used by default.
+- **Never use a credential the user has not approved in this conversation.** Only option 3 uses a login.
 - **Never extract, read, copy or reuse a token** from a git remote URL, `.git/config`, `.env` files, shell
   history, config or credential-helper files, or environment variables on your own initiative, and never put one
   into `GITHUB_TOKEN`/`GH_TOKEN` yourself. Do not print a token, ever.
 - `--use-gh-auth` uses only the user's own `gh auth login` session (or a `GITHUB_TOKEN` they exported
-  themselves), and only after they said yes to Question 2.
+  themselves), and only when they chose option 3.
 - If you notice a token inside a remote URL (the scripts print a warning), tell the user it is stored in plain
   text, recommend revoking/rotating it and using a credential manager, and carry on without using it.
 - A private repo that cannot be cloned is reported as an error; ask the user to sign in via their own git setup.
@@ -83,14 +82,14 @@ Copy this checklist and tick it off:
 - Check project docs (`CLAUDE.md`, `README`, `CONTRIBUTING`) for the project's **own test commands** and
   mention them in the test plan if they differ from the auto-detected ones.
 - Default advisory source is public data (GitHub Advisory Database, the data Dependabot uses, plus OSV / npm /
-  PyPI fallbacks); no login needed. Real Dependabot alerts are used only if the user opted in (Question 2) or
+  PyPI fallbacks); no login needed. Real Dependabot alerts are used only if the user chose option 3 or
   provides a file. To feed alerts manually:
   `gh api --paginate "repos/OWNER/REPO/dependabot/alerts?state=open&per_page=100" > alerts.json`
   and Dependabot PRs: `gh pr list --author "app/dependabot" --json number,title,url,body > prs.json`.
 
 ### 2. Run the pipeline
 ```bash
-python scripts/run_analysis.py <repo-path> --from local|github --out <output-dir> [--use-gh-auth] [--alerts alerts.json] [--prs prs.json]
+python scripts/run_analysis.py <repo-path> --from local|current|github --out <output-dir> [--use-gh-auth] [--alerts alerts.json] [--prs prs.json]
 ```
 Write the output **outside** the analysed repo (or into a git-ignored folder) so the repo stays clean.
 Useful flags: `--source ghsa|osv|npm|dependabot`, `--offline` (skip registry compatibility checks),

@@ -6,6 +6,7 @@ Usage:
                   [--alerts alerts.json] [--repo-slug owner/name] [--prs prs.json] [--module-depth 4]
                   [--offline] [--use-gh-auth] [--verify-identical]
 
+--from current       the branch checked out right now (committed state only)
 --from local         (default, recommended) default branch of the local clone, exact committed snapshot
 --from github        default branch on GitHub, fresh shallow clone (needs <repo> to have a GitHub origin or
                      --repo-slug). Same commit => identical report content as `local`.
@@ -78,7 +79,7 @@ def main():
     ap.add_argument("--prs")
     ap.add_argument("--module-depth", default="4")
     ap.add_argument("--no-pdf", action="store_true", help="Markdown only")
-    ap.add_argument("--from", dest="src", default="local", choices=["local", "github", "working-tree"])
+    ap.add_argument("--from", dest="src", default="local", choices=["local", "current", "github", "working-tree"])
     ap.add_argument("--use-gh-auth", action="store_true")
     ap.add_argument("--verify-identical", action="store_true")
     ap.add_argument("--advisories", help="use a pre-fetched advisories.json instead of querying (tests, offline)")
@@ -97,9 +98,9 @@ def main():
             fps = {}
             for mode in modes:
                 try:
-                    if mode == "local":
-                        meta = sn.snapshot_local(repo, os.path.join(tmp, "local"))
-                        d = os.path.join(tmp, "local")
+                    if mode in ("local", "current"):
+                        d = os.path.join(tmp, mode)
+                        meta = sn.snapshot_local(repo, d, current=(mode == "current"))
                         if meta.get("uncommitted_changes"):
                             print("note: uncommitted changes in your working folder are NOT included (analysing "
                                   "committed `%s` only, so results match GitHub)." % meta["branch"])
