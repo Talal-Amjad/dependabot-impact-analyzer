@@ -63,6 +63,17 @@ cp -r dependabot-impact-analyzer/skills/dependabot-impact-analyzer ~/.claude/ski
 - "Dependabot opened PR #42, what will it affect and is it a breaking change?"
 - "Give me the vulnerability impact report for `./my-project`."
 
+## Second skill: code security audit (`/security-audit`)
+
+The plugin also ships **code-security-audit**: a static review of the code itself, in one report (Markdown and PDF):
+
+- **Backend:** lists every API endpoint and shows whether it requires authentication, whether admin-style routes have a role check, whether id-based routes look scoped to the caller (IDOR), and whether webhooks verify signatures.
+- **Frontend:** lists every page/route and whether it is guarded (middleware, layouts, route guards); flags private-looking and admin pages that any visitor, or any logged-in user, could open.
+- **Standard checks:** hard-coded secrets and committed `.env`, SQL/command/code injection, XSS sinks, weak crypto and JWT misuse, CORS/CSRF/TLS/debug/cookie settings, missing rate limiting, password hashing, security headers, Docker hardening.
+- Frameworks: FastAPI, Flask, Express/Fastify/Koa, NestJS, Next.js, Spring, ASP.NET, Laravel, Go, Rails (controllers), React Router, Vue Router, Angular.
+
+Run `/security-audit` and choose **Default branch (recommended)** or **Current branch**. No token or login is used and nothing is executed; see [examples/demo-security-audit.pdf](examples/demo-security-audit.pdf). A static scan cannot prove an application is safe: the report states what it cannot cover, and a human should confirm every Critical/High item.
+
 ### Security: no GitHub token or login, ever
 
 - The skill reads only your local git repository and makes anonymous requests to public advisory databases (GitHub Advisory Database, OSV, npm, PyPI), the same data Dependabot uses.

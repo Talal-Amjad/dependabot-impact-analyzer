@@ -5,7 +5,7 @@
     {
       "name": "dependabot-impact-analyzer",
       "source": "./",
-      "description": "Analyze Dependabot vulnerabilities: affected modules, tests, risk and breaking-change likelihood."
+      "description": "Dependabot impact analysis (modules, tests, risk, breaking changes) plus a code security audit (unprotected endpoints/pages, secrets, injection, misconfig)."
     }
   ]
 }
