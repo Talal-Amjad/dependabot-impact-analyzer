@@ -10,6 +10,11 @@ Usage:
 --from current       the branch checked out right now (committed state only)
 --from working-tree  the folder as it is on disk, uncommitted changes included (not reproducible)
 Nothing here uses a GitHub token or login.
+
+Output folder (--out, default ./dependabot-impact-output) receives ONLY four files:
+  dependabot-impact-report.md/.pdf   dependabot-impact-tree.md/.pdf
+Intermediate JSON is kept in a temporary working folder (path printed), never next to the reports.
+Re-render after adding agent notes with:  render_reports.py <working>/analysis.json --notes notes.json --outdir DIR
 """
 import argparse
 import os
@@ -30,8 +35,12 @@ def run(script, *args):
 
 
 def analyse(src_dir, a, out, name, meta):
+    """Only the 4 deliverables (report/tree as .md and .pdf) go to `out`. Intermediate JSON stays in a temp
+    working folder (outside the project and outside `out`)."""
     os.makedirs(out, exist_ok=True)
-    inv, adv, use, ana, mp = [os.path.join(out, n) for n in
+    work = tempfile.mkdtemp(prefix="dia-work-")
+    print("working data (temporary, not a deliverable): %s" % work)
+    inv, adv, use, ana, mp = [os.path.join(work, n) for n in
                               ("inventory.json", "advisories.json", "usage.json", "analysis.json", "source.json")]
     if meta:
         with open(mp, "w", encoding="utf-8") as fh:

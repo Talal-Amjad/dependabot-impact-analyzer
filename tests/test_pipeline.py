@@ -119,7 +119,6 @@ class PipelineTests(unittest.TestCase):
         self.assertIn("<th>a</th>", h)
         self.assertIn("☐ do it", h)
         self.assertIn("├── tree", h)
-        self.assertTrue(os.path.exists(os.path.join(self.tmp, "dependabot-impact-report.html")))
         pdf = os.path.join(self.tmp, "dependabot-impact-report.pdf")
         if render_pdf.browser_candidates():  # PDF engine optional on CI/dev machines
             self.assertTrue(os.path.exists(pdf))
@@ -167,6 +166,13 @@ class SnapshotTests(unittest.TestCase):
         cls.adv = os.path.join(cls.tmp, "adv.json")
         json.dump({"source": "stub", "advisories": stub, "warnings": []}, open(cls.adv, "w"))
         cls.out = os.path.join(cls.tmp, "out")
+
+    def test_output_folder_has_only_four_files(self):
+        out = os.path.join(self.tmp, "o_four")
+        run("run_analysis.py", self.src, "--out", out, "--from", "local", "--advisories", self.adv, "--offline")
+        self.assertEqual(sorted(os.listdir(out)), [
+            "dependabot-impact-report.md", "dependabot-impact-report.pdf",
+            "dependabot-impact-tree.md", "dependabot-impact-tree.pdf"])
 
     def test_local_and_current_identical_on_same_commit(self):
         outs = {}

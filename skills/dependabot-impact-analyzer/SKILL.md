@@ -5,7 +5,7 @@ license: MIT
 compatibility: Needs Python 3.10+ (standard library only) and network access to api.github.com and package registries. No GitHub token or login is ever used.
 metadata:
   author: Talal-Amjad
-  version: "1.3.0"
+  version: "1.3.1"
 ---
 
 # Dependabot Impact Analyzer
@@ -46,8 +46,9 @@ reproducible.
 
 ## Deliverables (always both, each as Markdown and PDF)
 
-Every run writes `.md`, `.pdf` and a print-ready `.html` copy of each file below. Deliver the **PDFs and the
-Markdown** to the user. PDF export uses Chrome/Edge/Chromium (headless), WeasyPrint or wkhtmltopdf when installed, and otherwise a
+Every run writes exactly **four files** into the output folder: each deliverable below as `.md` and `.pdf`.
+Nothing else (no JSON, no HTML) is left there; intermediate data lives in a temporary working folder whose
+path the script prints. Deliver the **PDFs and the Markdown** to the user. PDF export uses Chrome/Edge/Chromium (headless), WeasyPrint or wkhtmltopdf when installed, and otherwise a
 built-in pure-Python writer, so a PDF is **always** produced (the browser version has the nicer layout). If the
 PDFs are missing from the output folder, run `python scripts/render_pdf.py <output-dir>/*.md` before delivering;
 never deliver Markdown only.
@@ -94,7 +95,7 @@ network, missing lockfile) instead of guessing. Never invent advisories: if no s
 `alerts.json` or an `npm audit --json` / `pip-audit` export.
 
 ### 3. Sanity-check the evidence
-Open `analysis.json` and spot-check at least the top findings:
+Open `<working-dir>/analysis.json` (the temporary folder the script printed) and spot-check at least the top findings:
 - Is the **installed** version really what the lockfile says? (Monorepos can have several versions of one package;
   each is a separate finding.)
 - For **direct + runtime** packages, open 1-2 of the files listed under usage and confirm the import is real.
@@ -120,7 +121,7 @@ Rating rules and their rationale: [references/risk-rubric.md](references/risk-ru
 
 ### 5. Re-render and deliver
 ```bash
-python scripts/render_reports.py <output-dir>/analysis.json --notes notes.json --outdir <output-dir>   # rewrites .md, .html and .pdf
+python scripts/render_reports.py <working-dir>/analysis.json --notes <working-dir>/notes.json --outdir <output-dir>   # rewrites .md and .pdf
 ```
 Deliver both reports in **both formats** (the `.pdf` and `.md` of the report and of the tree; send them to the user / open them), then reply with a short summary only:
 counts by risk, the 2-3 findings that need the most care, whether any fix is **likely breaking**, and the

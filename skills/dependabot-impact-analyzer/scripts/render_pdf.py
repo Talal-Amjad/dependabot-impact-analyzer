@@ -362,7 +362,9 @@ def convert(md_path, outdir=None):
     base = os.path.splitext(os.path.basename(md_path))[0]
     md = open(md_path, encoding="utf-8").read()
     title = (re.match(r"^# (.+)", md) or [None, base])[1]
-    hp, pp = os.path.join(outdir, base + ".html"), os.path.join(outdir, base + ".pdf")
+    import tempfile
+    tmpd = tempfile.mkdtemp(prefix="dia-html-")  # the .html is a temporary build file, never left in outdir
+    hp, pp = os.path.join(tmpd, base + ".html"), os.path.join(outdir, base + ".pdf")
     open(hp, "w", encoding="utf-8").write(md_to_html(md, title))
     engine = to_pdf(hp, pp)
     if not engine:
@@ -371,10 +373,12 @@ def convert(md_path, outdir=None):
             log("No browser PDF engine found: used the built-in writer (simpler layout). Install Chrome/Edge "
                 "for the full-quality PDF.")
         except Exception as exc:  # noqa: BLE001
-            log("PDF could not be created (%s). Open %s in a browser and use Print -> Save as PDF." % (exc, hp))
-            return hp, None
+            log("PDF could not be created (%s). Open %s in a browser and use Print -> Save as PDF." % (exc, md_path))
+            shutil.rmtree(tmpd, ignore_errors=True)
+            return None, None
+    shutil.rmtree(tmpd, ignore_errors=True)
     log("wrote %s (via %s)" % (pp, engine))
-    return hp, pp
+    return None, pp
 
 
 def main():

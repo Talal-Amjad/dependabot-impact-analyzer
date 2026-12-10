@@ -2,14 +2,16 @@
 
 ## Files written by `run_analysis.py`
 
+The output folder receives exactly four files, nothing else:
+
 | File | Purpose |
 |---|---|
-| `inventory.json` | every component (manifest + lockfile), packages, direct/dev flags, dependency paths |
-| `advisories.json` | normalised advisories (source, severity, CVSS, ranges, patched versions, Dependabot PR links) |
-| `usage.json` | per vulnerable package: files, modules, config refs, tests, blast radius; test commands per component |
-| `analysis.json` | findings with risk, breaking assessment, fix strategy and test plan (the single source for rendering) |
-| `dependabot-impact-report.md` / `.pdf` / `.html` | **report format** (PDF is landscape A4, print-ready) |
-| `dependabot-impact-tree.md` / `.pdf` / `.html` | **tree format** |
+| `dependabot-impact-report.md` / `.pdf` | **report format** (PDF is landscape A4, print-ready) |
+| `dependabot-impact-tree.md` / `.pdf` | **tree format** |
+
+Intermediate data (`inventory.json`, `advisories.json`, `usage.json`, `analysis.json`, `source.json`) is kept in
+a temporary working folder whose path the script prints, so it never clutters the project or the output folder.
+`analysis.json` is the single source the renderer reads.
 
 ## Report format (sections)
 

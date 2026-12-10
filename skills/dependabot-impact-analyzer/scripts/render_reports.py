@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Stage 5 - render the two deliverables from analysis.json.
 
-  dependabot-impact-report.md/.html/.pdf   narrative report (summary, regression scope, details, test plan)
-  dependabot-impact-tree.md/.html/.pdf     tree views (by component, and by feature/module)
+  dependabot-impact-report.md/.pdf        narrative report (summary, regression scope, details, test plan)
+  dependabot-impact-tree.md/.pdf          tree views (by component, and by feature/module)
 
 Optional --notes notes.json lets the agent add judgement that scripts cannot compute
 (changelog findings, breaking-change overrides, extra tests). Format:
