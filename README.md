@@ -7,13 +7,11 @@ An [Agent Skill](https://agentskills.io) for Claude (Claude Code, Claude.ai, and
 > what must we test before production, how risky is it (Critical / High / Medium / Low), and will it break anything?**
 
 The skill explores the whole code base, finds each vulnerable dependency, traces where it is used, and produces
-**two deliverables**:
+**one report**, as Markdown and PDF:
 
-| Report format | Tree format |
-|---|---|
-| `dependabot-impact-report.md` **and `.pdf`** - executive summary, **regression-testing scope (which product features and modules to retest, e.g. "Authentication: Login / SSO", "User management", with concrete test scenarios and test gaps)**, per-vulnerability details, fix commands, breaking-change assessment | `dependabot-impact-tree.md` **and `.pdf`** - component → vulnerability → modules → tests, plus an inverted module → vulnerabilities view |
+`dependabot-impact-report.md` **and `.pdf`**: executive summary, **regression-testing scope (which product features and modules to retest, e.g. "Authentication: Login / SSO", "User management", with concrete test scenarios and test gaps)**, per-vulnerability details, fix commands, breaking-change assessment.
 
-Both come as Markdown and PDF. See real output in [`examples/`](examples/): [report (PDF)](examples/demo-report.pdf), [tree (PDF)](examples/demo-tree.pdf), [report (md)](examples/demo-report.md), [tree (md)](examples/demo-tree.md).
+See real output in [`examples/`](examples/): [report (PDF)](examples/demo-report.pdf), [report (md)](examples/demo-report.md).
 
 PDFs are always produced: with Chrome, Edge or Chromium (already on most PCs) or WeasyPrint you get the full-quality layout; otherwise a built-in pure-Python writer creates a simpler PDF with no installs.
 
@@ -57,13 +55,13 @@ cp -r dependabot-impact-analyzer/skills/dependabot-impact-analyzer ~/.claude/ski
 
 ## Use
 
-**One-command way (Claude Code):** type `/vulnerability-report` (or `/vulnerability-report path/to/project`). It asks one quick question: **1. Default branch (recommended)** or **2. Current branch**, then delivers the report and tree as Markdown and PDF. If your Claude Code shows plugin commands with a prefix, use `/dependabot-impact-analyzer:vulnerability-report`.
+**One-command way (Claude Code):** type `/vulnerability-report` (or `/vulnerability-report path/to/project`). It asks one quick question: **1. Default branch (recommended)** or **2. Current branch**, then delivers the report as Markdown and PDF. If your Claude Code shows plugin commands with a prefix, use `/dependabot-impact-analyzer:vulnerability-report`.
 
 **Or just ask:**
 
 - "Analyze the Dependabot vulnerabilities in this repo and tell me what to test before I merge."
 - "Dependabot opened PR #42, what will it affect and is it a breaking change?"
-- "Give me the vulnerability impact report and tree for `./my-project`."
+- "Give me the vulnerability impact report for `./my-project`."
 
 ### Security: no GitHub token or login, ever
 

@@ -1,11 +1,11 @@
 ---
 name: dependabot-impact-analyzer
-description: Produces a dependency vulnerability report for a code repository: finds vulnerable packages (Dependabot alerts and PRs, GitHub advisories, CVEs, GHSA), explains each one, shows which product features and modules the fix affects, what to regression-test, the Critical/High/Medium/Low risk, and whether upgrading is likely to be a breaking change. Delivers a report and a tree view, as Markdown and PDF. Works for any language (npm, Python, Go, Rust, Java, .NET, PHP, Ruby, Dart, Swift). Use when the user asks for a vulnerability report, security report, vulnerable dependencies or packages, Dependabot issues, npm audit or pip audit results, or what a security upgrade will break or affect before merging to production.
+description: Produces a dependency vulnerability report for a code repository: finds vulnerable packages (Dependabot alerts and PRs, GitHub advisories, CVEs, GHSA), explains each one, shows which product features and modules the fix affects, what to regression-test, the Critical/High/Medium/Low risk, and whether upgrading is likely to be a breaking change. Delivers one report as Markdown and PDF. Works for any language (npm, Python, Go, Rust, Java, .NET, PHP, Ruby, Dart, Swift). Use when the user asks for a vulnerability report, security report, vulnerable dependencies or packages, Dependabot issues, npm audit or pip audit results, or what a security upgrade will break or affect before merging to production.
 license: MIT
 compatibility: Needs Python 3.10+ (standard library only) and network access to api.github.com and package registries. No GitHub token or login is ever used.
 metadata:
   author: Talal-Amjad
-  version: "1.3.1"
+  version: "1.4.0"
 ---
 
 # Dependabot Impact Analyzer
@@ -44,17 +44,18 @@ reproducible.
 - If you notice a token inside a remote URL (the scripts print a warning), tell the user it is stored in plain
   text, recommend revoking/rotating it and using a credential manager, and carry on without using it.
 
-## Deliverables (always both, each as Markdown and PDF)
+## Deliverable (one report, as Markdown and PDF)
 
-Every run writes exactly **four files** into the output folder: each deliverable below as `.md` and `.pdf`.
-Nothing else (no JSON, no HTML) is left there; intermediate data lives in a temporary working folder whose
-path the script prints. Deliver the **PDFs and the Markdown** to the user. PDF export uses Chrome/Edge/Chromium (headless), WeasyPrint or wkhtmltopdf when installed, and otherwise a
+Every run writes exactly **two files** into the output folder: `dependabot-impact-report.md` and
+`dependabot-impact-report.pdf`. Create nothing else there (no tree file, no JSON, no HTML). Intermediate data
+lives in a temporary working folder whose path the script prints. Deliver the PDF and the Markdown to the user.
+PDF export uses Chrome/Edge/Chromium (headless), WeasyPrint or wkhtmltopdf when installed, and otherwise a
 built-in pure-Python writer, so a PDF is **always** produced (the browser version has the nicer layout). If the
-PDFs are missing from the output folder, run `python scripts/render_pdf.py <output-dir>/*.md` before delivering;
-never deliver Markdown only.
+PDF is missing from the output folder, run `python scripts/render_pdf.py <output-dir>/dependabot-impact-report.md`.
 
-1. `dependabot-impact-report.md` - narrative report: executive summary, **regression testing scope (modules to retest)**, per-vulnerability detail, test checklist.
-2. `dependabot-impact-tree.md` - tree views: component → vulnerability → modules/tests, and module → vulnerabilities.
+The report contains: executive summary, **regression testing scope (modules/features to retest)**,
+per-vulnerability detail, and a test checklist. (An optional tree view exists behind `--with-tree`; do not use
+it unless the user asks.)
 
 Format details: [references/output-formats.md](references/output-formats.md).
 
@@ -123,7 +124,7 @@ Rating rules and their rationale: [references/risk-rubric.md](references/risk-ru
 ```bash
 python scripts/render_reports.py <working-dir>/analysis.json --notes <working-dir>/notes.json --outdir <output-dir>   # rewrites .md and .pdf
 ```
-Deliver both reports in **both formats** (the `.pdf` and `.md` of the report and of the tree; send them to the user / open them), then reply with a short summary only:
+Deliver the report in **both formats** (`.pdf` and `.md`; send them to the user / open them), then reply with a short summary only:
 counts by risk, the 2-3 findings that need the most care, whether any fix is **likely breaking**, and the
 recommended merge order. Do not paste the whole report into chat.
 
@@ -132,11 +133,11 @@ recommended merge order. Do not paste the whole report into chat.
 | Requirement | Where it appears |
 |---|---|
 | Details of each vulnerability | Report §3 "Advisories" (GHSA/CVE, severity, CVSS, CWE, affected range, fixed in) |
-| **Which modules need regression testing** | Report §2 "Regression testing scope" (priority, triggering packages, existing tests, test gaps, manual checks); Tree B |
-| What to test | Report §2 and the per-vulnerability §3 checklist; tree "Test" branch |
+| **Which modules need regression testing** | Report §2 "Regression testing scope" (priority, triggering packages, existing tests, test gaps, manual checks)|
+| What to test | Report §2 and the per-vulnerability §3 checklist |
 | Risk Critical / High / Medium / Low | "Project risk" + reasons |
 | Breaking change or not | "Breaking change?" Unlikely / Possible / Likely / Unknown + reasons |
-| Report format + tree format | `dependabot-impact-report` and `dependabot-impact-tree`, each as `.md` and `.pdf` |
+| Report | `dependabot-impact-report` as `.md` and `.pdf` |
 
 ## Principles
 - **Evidence over guesses.** Everything in the report traces to a lockfile entry, an advisory, a file:line, or a

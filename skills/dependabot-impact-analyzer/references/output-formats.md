@@ -2,12 +2,11 @@
 
 ## Files written by `run_analysis.py`
 
-The output folder receives exactly four files, nothing else:
+The output folder receives exactly two files, nothing else:
 
 | File | Purpose |
 |---|---|
-| `dependabot-impact-report.md` / `.pdf` | **report format** (PDF is landscape A4, print-ready) |
-| `dependabot-impact-tree.md` / `.pdf` | **tree format** |
+| `dependabot-impact-report.md` / `.pdf` | **the report** (PDF is landscape A4, print-ready) |
 
 Intermediate data (`inventory.json`, `advisories.json`, `usage.json`, `analysis.json`, `source.json`) is kept in
 a temporary working folder whose path the script prints, so it never clutters the project or the output folder.
@@ -21,7 +20,7 @@ a temporary working folder whose path the script prints, so it never clutters th
    affected modules table, test checklist.
 4. Coverage and limits: what was scanned, degraded sources, heuristics used.
 
-## Tree format
+## Optional tree format (only with `render_reports.py --with-tree`; not produced by default)
 
 ```
 <repo>  (2 components with findings · 9 vulnerable packages)

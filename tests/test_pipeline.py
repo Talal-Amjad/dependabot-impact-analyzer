@@ -67,7 +67,7 @@ class PipelineTests(unittest.TestCase):
         run("trace_usage.py", cls.inv, cls.adv, "--out", cls.use)
         cls.ana = os.path.join(cls.tmp, "analysis.json")
         run("assess_risk.py", cls.inv, cls.adv, cls.use, "--out", cls.ana, "--offline")
-        run("render_reports.py", cls.ana, "--outdir", cls.tmp)
+        run("render_reports.py", cls.ana, "--outdir", cls.tmp, "--with-tree")
         cls.analysis = json.load(open(cls.ana))
 
     def test_inventory(self):
@@ -167,12 +167,11 @@ class SnapshotTests(unittest.TestCase):
         json.dump({"source": "stub", "advisories": stub, "warnings": []}, open(cls.adv, "w"))
         cls.out = os.path.join(cls.tmp, "out")
 
-    def test_output_folder_has_only_four_files(self):
+    def test_output_folder_has_only_the_report(self):
         out = os.path.join(self.tmp, "o_four")
         run("run_analysis.py", self.src, "--out", out, "--from", "local", "--advisories", self.adv, "--offline")
         self.assertEqual(sorted(os.listdir(out)), [
-            "dependabot-impact-report.md", "dependabot-impact-report.pdf",
-            "dependabot-impact-tree.md", "dependabot-impact-tree.pdf"])
+            "dependabot-impact-report.md", "dependabot-impact-report.pdf"])
 
     def test_local_and_current_identical_on_same_commit(self):
         outs = {}
@@ -180,7 +179,7 @@ class SnapshotTests(unittest.TestCase):
             outs[mode] = os.path.join(self.tmp, "o_" + mode)
             run("run_analysis.py", self.src, "--out", outs[mode], "--from", mode, "--advisories", self.adv,
                 "--offline", "--no-pdf")
-        for name in ("dependabot-impact-report.md", "dependabot-impact-tree.md"):
+        for name in ("dependabot-impact-report.md",):
             texts = []
             for mode in outs:
                 t = open(os.path.join(outs[mode], name), encoding="utf-8").read()

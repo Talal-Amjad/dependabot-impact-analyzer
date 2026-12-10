@@ -424,7 +424,8 @@ def main():
     ap.add_argument("analysis")
     ap.add_argument("--notes")
     ap.add_argument("--outdir", default=".")
-    ap.add_argument("--no-pdf", action="store_true", help="write Markdown only (skip HTML/PDF)")
+    ap.add_argument("--no-pdf", action="store_true", help="write Markdown only (skip PDF)")
+    ap.add_argument("--with-tree", action="store_true", help="also write the optional tree view (off by default)")
     a = ap.parse_args()
     an = load_json(a.analysis)
     if not an:
@@ -433,13 +434,16 @@ def main():
     an["findings"] = apply_notes(an["findings"], notes or {})
     os.makedirs(a.outdir, exist_ok=True)
     rp = os.path.join(a.outdir, "dependabot-impact-report.md")
-    tp = os.path.join(a.outdir, "dependabot-impact-tree.md")
     open(rp, "w", encoding="utf-8").write(render_report(an))
-    open(tp, "w", encoding="utf-8").write(render_tree(an))
-    log("wrote %s and %s" % (rp, tp))
+    files = [rp]
+    if a.with_tree:
+        tp = os.path.join(a.outdir, "dependabot-impact-tree.md")
+        open(tp, "w", encoding="utf-8").write(render_tree(an))
+        files.append(tp)
+    log("wrote " + " and ".join(files))
     if not a.no_pdf:
         from render_pdf import convert
-        for md in (rp, tp):
+        for md in files:
             try:
                 convert(md)
             except Exception as exc:  # noqa: BLE001  PDF is a convenience: never fail the analysis

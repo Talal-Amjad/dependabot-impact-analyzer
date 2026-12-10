@@ -11,5 +11,5 @@
 | Too many/too few modules | Granularity | `--module-depth 2` (coarser) or `--module-depth 5` (finer). |
 | Registry compatibility lookups fail | Offline or registry blocked | Add `--offline`; breaking-change level then relies on semver distance only. |
 | Dependabot alerts 404 | Alerts disabled or token lacks `security_events` | Enable Dependabot alerts in repo settings or use the GHSA source. |
-| PDF looks plain | No Chrome / Edge / Chromium, WeasyPrint or wkhtmltopdf found, so the built-in writer was used | Install Chrome or Edge for the full-quality layout and re-run `python scripts/render_pdf.py <output-dir>/dependabot-impact-report.md <output-dir>/dependabot-impact-tree.md`. |
-| `.pdf` files missing | Report was rendered with `--no-pdf`, or only the Markdown was written by hand | Run `python scripts/render_pdf.py <output-dir>/dependabot-impact-report.md <output-dir>/dependabot-impact-tree.md` |
+| PDF looks plain | No Chrome / Edge / Chromium, WeasyPrint or wkhtmltopdf found, so the built-in writer was used | Install Chrome or Edge for the full-quality layout and re-run `python scripts/render_pdf.py <output-dir>/dependabot-impact-report.md`. |
+| `.pdf` files missing | Report was rendered with `--no-pdf`, or only the Markdown was written by hand | Run `python scripts/render_pdf.py <output-dir>/dependabot-impact-report.md` |
