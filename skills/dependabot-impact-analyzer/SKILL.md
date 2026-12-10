@@ -5,7 +5,7 @@ license: MIT
 compatibility: Needs Python 3.10+ (standard library only) and network access to api.github.com and package registries. No GitHub token or login is ever used.
 metadata:
   author: Talal-Amjad
-  version: "1.4.0"
+  version: "1.5.1"
 ---
 
 # Dependabot Impact Analyzer
@@ -22,13 +22,13 @@ add judgement through a notes file.
 Triggered by the user asking for a vulnerability / security / Dependabot report, or explicitly by the plugin
 command `/vulnerability-report [path]`.
 
-### Ask ONE question first: "What should I analyze?" (use the question tool; exactly these 2 options)
+### Ask ONE question first, and WAIT for the answer before any other step: "What should I analyze?" (use the question tool; exactly these 2 options)
 
 1. **Default branch (Recommended)**: the committed default branch (`main`/`master`) of the local clone.
    Run with `--from local`.
 2. **Current branch**: the branch checked out right now (committed state). Run with `--from current`.
 
-Do not add other questions or options. Both options read only the local git repository: uncommitted edits are
+Never skip this question and never choose for the user (the only exception is a run with no human present, where you use option 1 and say so). Do not add other questions or options. Both options read only the local git repository: uncommitted edits are
 excluded, so the same commit always gives identical report content (the header shows `branch @ commit` and a
 result fingerprint). Use `--from working-tree` only if the folder is not a git repo, and say the result is not
 reproducible.

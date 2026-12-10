@@ -5,7 +5,7 @@ license: MIT
 compatibility: Needs Python 3.10+ (standard library only) and git. Works offline; no GitHub token or login is used.
 metadata:
   author: Talal-Amjad
-  version: "1.0.0"
+  version: "1.0.1"
 ---
 
 # Code Security Audit
@@ -18,12 +18,12 @@ scan, sanity-check the top findings against the code, and explain them plainly.
 
 Triggered by a request for a security / code audit, or by the plugin command `/security-audit [path]`.
 
-### Ask ONE question first: "What should I analyze?" (use the question tool; exactly these 2 options)
+### Ask ONE question first, and WAIT for the answer before any other step: "What should I analyze?" (use the question tool; exactly these 2 options)
 
 1. **Default branch (Recommended)**: the committed default branch (`main`/`master`) of the local clone. Run with `--from local`.
 2. **Current branch**: the branch checked out right now (committed state). Run with `--from current`.
 
-Do not add other questions or options. Both read only the local git repository (uncommitted edits excluded) so
+Never skip this question and never choose for the user (the only exception is a run with no human present, where you use option 1 and say so). Do not add other questions or options. Both read only the local git repository (uncommitted edits excluded) so
 the same commit always gives the same report. Use `--from working-tree` only if the folder is not a git repo.
 
 ### Credential and safety rules (non-negotiable)

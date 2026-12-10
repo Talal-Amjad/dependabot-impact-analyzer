@@ -1,7 +1,7 @@
 {
   "name": "dependabot-impact-analyzer",
   "description": "Dependabot impact analysis (affected modules, tests, risk, breaking-change likelihood) and a code security audit (unprotected endpoints and pages, secrets, injection, misconfiguration), each as one Markdown + PDF report.",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "author": {
     "name": "Talal Amjad",
     "url": "https://github.com/Talal-Amjad"
