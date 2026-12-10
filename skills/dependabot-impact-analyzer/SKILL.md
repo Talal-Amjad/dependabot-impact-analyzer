@@ -5,7 +5,7 @@ license: MIT
 compatibility: Needs Python 3.10+ (standard library only) and network access to api.github.com and package registries. No GitHub token or login is ever used.
 metadata:
   author: Talal-Amjad
-  version: "1.5.1"
+  version: "1.5.2"
 ---
 
 # Dependabot Impact Analyzer

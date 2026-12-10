@@ -81,6 +81,11 @@ class AuditTests(unittest.TestCase):
         self.assertNotIn("supersecretjwtkey123", md)
         self.assertIn("How to verify", md)
 
+    def test_choice_is_required(self):
+        r = subprocess.run([sys.executable, os.path.join(SCRIPTS, "run_audit.py"), VULN], capture_output=True, text=True)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("CHOICE REQUIRED", r.stderr)
+
     @unittest.skipUnless(shutil.which("git"), "git not installed")
     def test_commit_snapshot_header(self):
         src = os.path.join(self.tmp, "repo")

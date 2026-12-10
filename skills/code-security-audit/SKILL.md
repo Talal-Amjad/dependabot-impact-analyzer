@@ -5,7 +5,7 @@ license: MIT
 compatibility: Needs Python 3.10+ (standard library only) and git. Works offline; no GitHub token or login is used.
 metadata:
   author: Talal-Amjad
-  version: "1.0.1"
+  version: "1.0.2"
 ---
 
 # Code Security Audit

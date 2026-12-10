@@ -6,7 +6,7 @@ Usage:
                   [--alerts alerts.json] [--repo-slug owner/name] [--prs prs.json] [--module-depth 4]
                   [--offline]
 
---from local         (default, recommended) default branch of the local clone, exact committed snapshot
+--from local         (recommended; REQUIRED choice, no silent default) default branch of the local clone, exact committed snapshot
 --from current       the branch checked out right now (committed state only)
 --from working-tree  the folder as it is on disk, uncommitted changes included (not reproducible)
 Nothing here uses a GitHub token or login.
@@ -78,10 +78,15 @@ def main():
     ap.add_argument("--prs")
     ap.add_argument("--module-depth", default="4")
     ap.add_argument("--no-pdf", action="store_true", help="Markdown only")
-    ap.add_argument("--from", dest="src", default="local", choices=["local", "current", "working-tree"])
+    ap.add_argument("--from", dest="src", default=None, choices=["local", "current", "working-tree"])
     ap.add_argument("--advisories", help="use a pre-fetched advisories.json instead of querying (tests, offline)")
     ap.add_argument("--offline", action="store_true", help="skip registry compatibility lookups")
     a = ap.parse_args()
+    if not a.src:
+        sys.exit("CHOICE REQUIRED: do not pick for the user. Ask them 'What should I analyze?' with exactly two options: "
+                 "(1) Default branch (Recommended) -> --from local, (2) Current branch -> --from current. "
+                 "Use the AskUserQuestion tool (or ask in plain text and wait), then re-run with --from. "
+                 "Only for an unattended run with no human present use --from local and say so.")
     import snapshot as sn
     out = os.path.abspath(a.out)
     repo = os.path.abspath(a.repo)

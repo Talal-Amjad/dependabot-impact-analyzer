@@ -3,7 +3,7 @@
 
 Usage: run_audit.py <repo> [--from local|current|working-tree] [--out DIR] [--no-pdf]
 
---from local         (default, recommended) default branch of the local clone, exact committed snapshot
+--from local         (recommended; REQUIRED choice, no silent default) default branch of the local clone, exact committed snapshot
 --from current       the branch checked out right now (committed state only)
 --from working-tree  the folder as it is on disk, uncommitted changes included (not reproducible)
 No network access, no GitHub token or login is used. Intermediate JSON goes to a temporary folder.
@@ -29,10 +29,15 @@ def run(script, *args):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("repo")
-    ap.add_argument("--from", dest="src", default="local", choices=["local", "current", "working-tree"])
+    ap.add_argument("--from", dest="src", default=None, choices=["local", "current", "working-tree"])
     ap.add_argument("--out", default="security-audit-output")
     ap.add_argument("--no-pdf", action="store_true")
     a = ap.parse_args()
+    if not a.src:
+        sys.exit("CHOICE REQUIRED: do not pick for the user. Ask them 'What should I analyze?' with exactly two options: "
+                 "(1) Default branch (Recommended) -> --from local, (2) Current branch -> --from current. "
+                 "Use the AskUserQuestion tool (or ask in plain text and wait), then re-run with --from. "
+                 "Only for an unattended run with no human present use --from local and say so.")
     import snapshot as sn
     repo, out = os.path.abspath(a.repo), os.path.abspath(a.out)
     work = tempfile.mkdtemp(prefix="sec-audit-work-")
