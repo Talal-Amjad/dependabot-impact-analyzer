@@ -26,7 +26,7 @@ Angular (`canActivate`). Pages whose path looks private (dashboard, account, bil
 
 ## Pattern checks
 
-Secrets (AWS, GitHub, Stripe, Slack, Google, private keys, hard-coded passwords, JWT secrets, committed `.env`), SQL/command/code
+Secrets (AWS, GitHub, Stripe, Slack, Google, private keys, hard-coded passwords/API keys/`*_KEY` values, JWT secrets, credentials inside connection URLs, committed `.env`). Not covered: secrets only present in git history, binary files, or values assembled at runtime, SQL/command/code
 injection, unsafe deserialization, XSS sinks, path traversal, weak crypto and randomness, disabled JWT verification, CORS `*`,
 disabled TLS verification, debug mode, CSRF disabled, cookie flags, tokens in localStorage, secrets in logs, open redirects,
 rate limiting on login, password hashing, security headers, Docker root user / `:latest`, DB ports published, `.gitignore` gaps.

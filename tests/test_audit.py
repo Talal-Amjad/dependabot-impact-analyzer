@@ -26,6 +26,8 @@ class AuditTests(unittest.TestCase):
         shutil.copytree(os.path.join(HERE, "fixtures", "vuln_app"), src)
         with open(os.path.join(src, ".env"), "w") as fh:      # created at test time: no secret-like file in the repo
             fh.write("DATABASE_URL=postgres://admin:realpass@db/prod\nSECRET_KEY=abc123def456\n")
+        with open(os.path.join(src, "py_api", "settings.py"), "w") as fh:
+            fh.write('DB = "postgres://admin:S3cretPass@db.example.com/prod"\nSTRIPE_KEY = "rk_live_51Habcdefghijklmnop"\n')
         VULN = src
         cls.audit = os.path.join(cls.tmp, "audit.json")
         run("audit_code.py", VULN, "--out", cls.audit, "--name", "vuln")
@@ -69,7 +71,8 @@ class AuditTests(unittest.TestCase):
     def test_standard_checks(self):
         for part in ("SQL built", "Dynamic code evaluation", "Environment file committed", "CORS allows any origin",
                      "Cookie set without", "JWT signing secret", "localStorage", "open redirect", "Raw HTML",
-                     "No rate limiting", "No security headers", "Container runs as root"):
+                     "No rate limiting", "No security headers", "Container runs as root",
+                     "Credentials embedded in a connection URL", "Possible hard-coded key"):
             self.assertTrue(self.has(part), part)
 
     def test_report_masks_secrets_and_has_only_two_files(self):

@@ -30,7 +30,7 @@ LINE_RULES = [
      "CWE-321", "A02", "high"),
     (r"\bgh[pousr]_[A-Za-z0-9]{30,}\b", "critical", "Secrets", "GitHub token in source", "The token grants repo access to whoever reads it.",
      "Revoke it in GitHub settings and use a credential manager or CI secrets.", "CWE-798", "A07", "high"),
-    (r"\bsk_live_[0-9a-zA-Z]{20,}", "critical", "Secrets", "Stripe live secret key in source", "Allows charging and refunding customers.",
+    (r"\b[rs]k_live_[0-9a-zA-Z]{20,}", "critical", "Secrets", "Stripe live secret key in source", "Allows charging and refunding customers.",
      "Roll the key in the Stripe dashboard and read it from the environment.", "CWE-798", "A07", "high"),
     (r"\bxox[baprs]-[0-9A-Za-z-]{20,}", "high", "Secrets", "Slack token in source", "Gives access to the Slack workspace.",
      "Revoke and rotate; keep tokens in secret storage.", "CWE-798", "A07", "high"),
@@ -101,6 +101,10 @@ SECRET_ASSIGN = re.compile(r"(?i)\b([\w.-]*(?:password|passwd|pwd|secret|api[_-]
                            r"private[_-]?key|client[_-]?secret|signing[_-]?key|jwt[_-]?secret)[\w.-]*)\s*[:=]\s*[\"']([^\"'\s]{8,})[\"']")
 
 
+URL_CRED = re.compile(r"\b[a-z][a-z0-9+.-]*://([^\s:/@\"'`<>{}$]+):([^\s@\"'`<>{}$]{4,})@[\w.-]+")
+KEY_ASSIGN = re.compile(r"(?i)\b([\w.-]*_?key)\s*[:=]\s*[\"']([A-Za-z0-9_\-+/=]{16,})[\"']")
+
+
 def scan_lines(files):
     out = []
     for f, t in files:
@@ -145,6 +149,37 @@ def scan_lines(files):
                              "A secret in source is exposed to everyone with repo access and persists in git history.",
                              "Move it to environment variables / a secrets manager, rotate the value, and purge it from history.",
                              "low", "CWE-798", "A07"))
+        # credentials embedded in connection URLs (postgres://user:pass@host)
+        if not testy and not f.lower().endswith((".example", ".sample", ".md")) and ".env.example" not in f:
+            for m in URL_CRED.finditer(t):
+                pw = m.group(2)
+                if PLACEHOLDER.search(pw) or pw.lower() in ("password", "pass", "user", "secret", "postgres", "root", "changeme"):
+                    continue
+                line_start = t.rfind("\n", 0, m.start()) + 1
+                ln = t[line_start: t.find("\n", m.start())]
+                if re.match(r"\s*(#|//|\*)", ln):
+                    continue
+                host = m.group(0).rsplit("@", 1)[1]
+                local = host in ("localhost", "127.0.0.1", "0.0.0.0") or "." not in host or pw == m.group(1)
+                out.append(F("low" if local else "high", "Secrets",
+                             "Development credentials in a connection URL (confirm not used in production)" if local
+                             else "Credentials embedded in a connection URL", f, line_of(t, m.start()),
+                             "%s://%s:%s@…" % (m.group(0).split("://")[0], m.group(1), mask(pw)),
+                             "Anyone with repo access can use this database/service login, and it stays in git history.",
+                             "Move the URL to an environment variable or secret manager, rotate the password, purge it from history.",
+                             "medium", "CWE-798", "A07"))
+            for m in KEY_ASSIGN.finditer(t):
+                val = m.group(2)
+                if PLACEHOLDER.search(val) or PLACEHOLDER.search(m.group(0)) or not (re.search(r"\d", val) and re.search(r"[A-Za-z]", val)):
+                    continue
+                line_start = t.rfind("\n", 0, m.start()) + 1
+                ln = t[line_start: t.find("\n", m.start())]
+                if re.match(r"\s*(#|//|\*)", ln) or any(x.get("line") == line_of(t, m.start()) and x["file"] == f for x in out):
+                    continue
+                out.append(F("medium", "Secrets", "Possible hard-coded key: " + m.group(1), f, line_of(t, m.start()),
+                             "%s = %s" % (m.group(1), mask(val)),
+                             "Long random-looking value assigned to a *_KEY variable; if it is a real key it is exposed to everyone with repo access.",
+                             "Confirm; if real, move to env/secret storage, rotate it and purge git history.", "low", "CWE-798", "A07"))
     return out
 
 
